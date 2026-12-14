@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Senhorita Cakes</title>
+<meta name="claude:search" content="App de gestão de pedidos para confeitaria, com agenda, quadro de fluxo, clientes, financeiro e relatórios. Visual lilás e rosa com cards em grade estilo Pinterest, pensado para celular. Inclui modo demonstração com dados de exemplo.">
 <meta name="theme-color" content="#8E6FD8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -264,6 +265,9 @@ const CONFIG = {
   SUPABASE_KEY: 'sb_publishable_vPTc0-jBARQnbESfkOigyw_bq6rqkS6'
 };
 
+/* armazenamento local seguro (alguns navegadores bloqueiam localStorage) */
+const LS = (() => { try { const k = '__sc'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k); return window.localStorage; } catch (e) { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; } })();
+
 /* ---------------- Utilidades ---------------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -350,8 +354,8 @@ const P = () => ({ ...DEFAULT_PARAMS, ...(S.parametros || {}) });
 const TABLES = ['clientes','pedidos','itens_pedido','despesas','tipos_doce','sabores'];
 const LocalAPI = {
   key: 'sc_demo_db_v1',
-  db() { const d = JSON.parse(localStorage.getItem(this.key) || 'null'); return d || { clientes:[], pedidos:[], itens_pedido:[], despesas:[], tipos_doce:[], sabores:[], parametros:{...DEFAULT_PARAMS}, membros:[], convites:[] }; },
-  save(d) { localStorage.setItem(this.key, JSON.stringify(d)); },
+  db() { const d = JSON.parse(LS.getItem(this.key) || 'null'); return d || { clientes:[], pedidos:[], itens_pedido:[], despesas:[], tipos_doce:[], sabores:[], parametros:{...DEFAULT_PARAMS}, membros:[], convites:[] }; },
+  save(d) { LS.setItem(this.key, JSON.stringify(d)); },
   async loadAll() { return this.db(); },
   async insert(t, rows) { const d = this.db(); const now = new Date().toISOString(); const out = rows.map(r => ({ id: uid(), criado_em: now, ...r })); d[t].push(...out); this.save(d); return out; },
   async update(t, id, patch) { const d = this.db(); const r = d[t].find(x => x.id === id); if (r) Object.assign(r, patch); this.save(d); return r; },
@@ -597,18 +601,18 @@ function vCompras() {
     if (!nome) continue; const k = cat + '|' + nome;
     g[k] = g[k] || { nome, cat, qtd: 0, prods: new Set() }; g[k].qtd += num(i.quantidade); g[k].prods.add(i.tipo_doce);
   }
-  const checks = JSON.parse(localStorage.getItem('sc_compras') || '{}');
+  const checks = JSON.parse(LS.getItem('sc_compras') || '{}');
   const ingr = {};
   Object.values(g).forEach(x => { const s = S.sabores.find(s => s.nome === x.nome && s.categoria === x.cat); (s && s.ingredientes ? s.ingredientes.split(',') : []).map(t => t.trim()).filter(Boolean).forEach(t => { const k = norm(t); ingr[k] = ingr[k] || { nome: t, de: new Set() }; ingr[k].de.add(x.nome); }); });
   const ing = Object.entries(ingr).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
   return `<div class="row" style="margin-top:8px"><button class="iconbtn" onclick="go('hoje')">${ic('left')}</button><div class="h2 grow" style="margin:0">Lista de compras</div></div>
     <p class="mut small">Pedidos confirmados de ${fmtD(de)} a ${fmtD(ate)} (${ps.length}). Os ingredientes vêm do cadastro de sabores e recheios em Configurações.</p>
     ${!ing.length && !Object.keys(g).length ? emptyBox('🛒', 'Nenhum pedido confirmado na semana') : ''}
-    ${ing.length ? `<div class="card"><div class="row"><b class="grow">Ingredientes</b><button class="btn sm ghost" onclick="localStorage.removeItem('sc_compras');render()">Limpar marcações</button></div>
+    ${ing.length ? `<div class="card"><div class="row"><b class="grow">Ingredientes</b><button class="btn sm ghost" onclick="LS.removeItem('sc_compras');render()">Limpar marcações</button></div>
       ${ing.map(([k, x]) => `<label class="check ${checks[k] ? 'done' : ''}"><input type="checkbox" ${checks[k] ? 'checked' : ''} onchange="setCompra('${encodeURIComponent(k)}',this.checked)"><span class="tx grow"><b>${esc(x.nome)}</b><br><span class="tiny mut">para ${esc([...x.de].join(', '))}</span></span></label>`).join('')}</div>` : ''}
     ${Object.keys(g).length ? `<div class="h3">Sabores e recheios da semana</div><div class="card">${Object.values(g).sort((a, b) => b.qtd - a.qtd).map(x => `<div class="li"><div class="ico">${x.cat === 'sabor' ? '🍰' : '🍯'}</div><div class="grow"><b>${esc(x.nome)}</b><div class="tiny mut">${x.cat} · ${esc([...x.prods].join(', '))}</div></div><div class="v">${fmtN(x.qtd)}</div></div>`).join('')}</div>` : ''}`;
 }
-function setCompra(k, v) { k = decodeURIComponent(k); const c = JSON.parse(localStorage.getItem('sc_compras') || '{}'); if (v) c[k] = 1; else delete c[k]; localStorage.setItem('sc_compras', JSON.stringify(c)); render(); }
+function setCompra(k, v) { k = decodeURIComponent(k); const c = JSON.parse(LS.getItem('sc_compras') || '{}'); if (v) c[k] = 1; else delete c[k]; LS.setItem('sc_compras', JSON.stringify(c)); render(); }
 
 /* ---------------- AGENDA ---------------- */
 function vAgenda() {
@@ -1395,16 +1399,16 @@ async function iniciarCloud() {
   } catch (e) { console.error(e); showLogin('Não foi possível carregar seus dados: ' + esc(e.message || e)); }
 }
 async function iniciarDemo() {
-  MODE = 'demo'; USER = null; localStorage.setItem('sc_mode', 'demo');
+  MODE = 'demo'; USER = null; LS.setItem('sc_mode', 'demo');
   S = { ...S, ...(await LocalAPI.loadAll()) };
   abrirApp();
   if (!S.tipos_doce.length || !S.pedidos.length) await carregarExemplos();
 }
-function abrirApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); if (MODE === 'cloud') localStorage.removeItem('sc_mode'); render(); }
+function abrirApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); if (MODE === 'cloud') LS.removeItem('sc_mode'); render(); }
 async function recarregar() { await guard(async () => { S = { ...S, ...(await API().loadAll()) }; }, '🔄 Dados atualizados'); render(); }
 async function sair() {
   if (MODE === 'cloud') await sb.auth.signOut();
-  localStorage.removeItem('sc_mode'); MODE = 'demo'; closeSheet(true); showLogin();
+  LS.removeItem('sc_mode'); MODE = 'demo'; closeSheet(true); showLogin();
 }
 // atualiza quando volta para o app (a outra pessoa pode ter mudado algo)
 let lastSync = Date.now();
@@ -1432,7 +1436,7 @@ function setupPWA() {
 async function init() {
   setupPWA();
   try { if (window.supabase && CONFIG.SUPABASE_URL) sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); } catch (e) { console.error(e); }
-  if (localStorage.getItem('sc_mode') === 'demo') return iniciarDemo();
+  if (!CONFIG.SUPABASE_URL || LS.getItem('sc_mode') === 'demo') return iniciarDemo();
   if (sb) {
     sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(novaSenha, 600); });
     const { data } = await sb.auth.getSession();
