@@ -2,16 +2,20 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Senhorita Cakes</title>
-<meta name="claude:search" content="App de gestão de pedidos para confeitaria, com agenda, quadro de fluxo, clientes, financeiro e relatórios. Visual lilás e rosa com cards em grade estilo Pinterest, pensado para celular. Inclui modo demonstração com dados de exemplo.">
+<meta name="claude:search" content="App de gestão de pedidos para confeitaria, com agenda, quadro de fluxo, produtos, orçamentos, clientes, financeiro e relatórios. Visual lilás e rosa com cards em grade estilo Pinterest, pensado para celular.">
 <meta name="theme-color" content="#8E6FD8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Senhorita">
-<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23B9A2F0'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E%F0%9F%A7%81%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" id="appleIcon" href="">
+<link rel="icon" id="favicon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://hvbtrknxhxtulnlcymoh.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
@@ -25,13 +29,21 @@
   --nav:68px; --safe:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body.lock{overflow:hidden}
+button,.btn,.chip,.nav,.iconbtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img{-webkit-user-drag:none}
+input[type=date].in,input[type=time].in{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+select.in{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237C7491' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px;padding-right:38px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.4}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 a{color:var(--roxo-d)}
 .hidden{display:none!important}
 /* ---------- Header ---------- */
-.top{position:sticky;top:0;z-index:30;background:rgba(251,249,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 8px;display:flex;align-items:center;gap:10px}
+.top{position:sticky;top:0;z-index:30;background:rgba(251,249,255,.98);padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 8px;display:flex;align-items:center;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .brand .logo{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--lil),var(--rosa));display:grid;place-items:center;font-size:22px;box-shadow:var(--sh)}
 .brand h1{font-family:'Playfair Display',serif;font-style:italic;font-size:22px;margin:0;color:var(--roxo-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -52,6 +64,7 @@ main{max-width:1180px;margin:0 auto;padding:6px 14px calc(var(--nav) + 90px + va
 .nav .in{display:flex;width:100%;max-width:700px}
 .nav button{flex:1;min-width:0;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:700;letter-spacing:-.01em}
 .nav button svg{width:24px;height:24px}
+.nav .sm-l{display:none}@media(max-width:400px){.nav .lg-l{display:none}.nav .sm-l{display:inline}.nav button{font-size:10px;letter-spacing:0}}
 .nav button.on{color:var(--roxo-d)}
 .nav button.on .ic{background:var(--lil2)}
 .nav .ic{width:42px;height:30px;border-radius:16px;display:grid;place-items:center;transition:.2s}
@@ -230,7 +243,7 @@ textarea.in{min-height:84px;resize:vertical}
 .selcli{display:flex;align-items:center;gap:10px;background:var(--lil3);border-radius:16px;padding:10px 12px}
 /* sheet */
 .ov{position:fixed;inset:0;background:rgba(46,38,67,.38);z-index:60;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
-.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;border-radius:28px 28px 0 0;overflow:auto;padding:8px 16px calc(24px + var(--safe));animation:up .25s ease-out;overscroll-behavior:contain}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;max-height:94dvh;border-radius:28px 28px 0 0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 16px calc(24px + var(--safe));animation:up .25s ease-out;overscroll-behavior:contain}
 @media(min-width:700px){.ov{align-items:center}.sheet{border-radius:28px;max-height:90vh}}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 8px}
 .sheet .sh{display:flex;align-items:center;gap:10px;position:sticky;top:-8px;background:var(--bg);padding:8px 0 10px;z-index:3}
@@ -244,7 +257,7 @@ textarea.in{min-height:84px;resize:vertical}
 .empty{text-align:center;padding:30px 16px;color:var(--mut)}
 .empty .e{font-size:46px}
 /* login */
-.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 20% 10%,#E6DCFB,transparent 55%),radial-gradient(circle at 90% 90%,#FDE2EC,transparent 50%),var(--bg)}
+.login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 20% 10%,#E6DCFB,transparent 55%),radial-gradient(circle at 90% 90%,#FDE2EC,transparent 50%),var(--bg)}
 .login .box{width:100%;max-width:400px;background:#fff;border-radius:30px;padding:28px 22px;box-shadow:var(--sh2)}
 .login .lg{width:84px;height:84px;border-radius:28px;margin:0 auto 10px;background:linear-gradient(135deg,var(--lil),var(--rosa));display:grid;place-items:center;font-size:46px}
 .login h1{font-family:'Playfair Display',serif;font-style:italic;color:var(--roxo-d);text-align:center;margin:0;font-size:32px}
@@ -252,7 +265,7 @@ textarea.in{min-height:84px;resize:vertical}
 .lnk{color:var(--roxo-d);font-weight:800;text-decoration:underline;background:none;padding:6px}
 .badge-demo{background:var(--ouro2);color:#8A6420;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
 #printArea{display:none}
-.pubwrap{min-height:100vh;background:radial-gradient(circle at 15% 0%,#E6DCFB,transparent 50%),radial-gradient(circle at 100% 100%,#FDE2EC,transparent 45%),var(--bg)}
+.pubwrap{min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 15% 0%,#E6DCFB,transparent 50%),radial-gradient(circle at 100% 100%,#FDE2EC,transparent 45%),var(--bg)}
 .pub{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 40px}
 .pubhead{display:flex;align-items:center;gap:12px}
 .pubhead .lg{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,var(--lil),var(--rosa));display:grid;place-items:center;font-size:28px;box-shadow:var(--sh)}
@@ -283,7 +296,7 @@ textarea.in{min-height:84px;resize:vertical}
 </div>
 <div id="sheets"></div>
 <div id="printArea"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script>
 /* =====================================================================
    SENHORITA CAKES · Gestão de pedidos
@@ -454,10 +467,10 @@ const API = () => MODE === 'cloud' ? CloudAPI : LocalAPI;
 
 /* operações que também atualizam o estado em memória */
 const DB = {
-  async insert(t, rows) { rows = [].concat(rows); const out = await API().insert(t, rows); S[t].push(...out); return out; },
-  async update(t, id, patch) { const r = await API().update(t, id, patch); const cur = S[t].find(x => x.id === id); if (cur) Object.assign(cur, r || patch); return cur; },
+  async insert(t, rows) { IXV++; rows = [].concat(rows); const out = await API().insert(t, rows); S[t].push(...out); return out; },
+  async update(t, id, patch) { IXV++; const r = await API().update(t, id, patch); IXV++; const cur = S[t].find(x => x.id === id); if (cur) Object.assign(cur, r || patch); return cur; },
   async remove(t, ids) {
-    ids = [].concat(ids); if (!ids.length) return;
+    IXV++; ids = [].concat(ids); if (!ids.length) return;
     if (t === 'pedidos' && MODE === 'demo') await LocalAPI.remove('itens_pedido', S.itens_pedido.filter(i => ids.includes(i.pedido_id)).map(i => i.id));
     await API().remove(t, ids);
     S[t] = S[t].filter(x => !ids.includes(x.id));
@@ -473,8 +486,19 @@ async function guard(fn, okMsg) {
 }
 
 /* ---------------- Derivados ---------------- */
-const itensDe = p => S.itens_pedido.filter(i => i.pedido_id === p.id);
-const cliDe = p => S.clientes.find(c => c.id === p.cliente_id);
+/* índices em memória: evitam varrer listas inteiras para cada card (fica rápido com centenas de pedidos) */
+let IXV = 0, _ix = null;
+function IX() {
+  const k = [S.itens_pedido, S.itens_pedido.length, S.clientes, S.clientes.length, S.pedidos, S.pedidos.length, IXV];
+  if (_ix && k.every((x, i) => x === _ix.k[i])) return _ix;
+  const it = new Map(), cl = new Map(), pc = new Map();
+  for (const i of S.itens_pedido) { let a = it.get(i.pedido_id); if (!a) it.set(i.pedido_id, a = []); a.push(i); }
+  for (const c of S.clientes) cl.set(c.id, c);
+  for (const p of S.pedidos) if (p.cliente_id) { let a = pc.get(p.cliente_id); if (!a) pc.set(p.cliente_id, a = []); a.push(p); }
+  return _ix = { k, it, cl, pc };
+}
+const itensDe = p => IX().it.get(p.id) || [];
+const cliDe = p => p.cliente_id ? IX().cl.get(p.cliente_id) : undefined;
 const subtotal = p => sum(itensDe(p), i => num(i.quantidade) * num(i.valor_unit));
 const totalP = p => Math.max(0, subtotal(p) - num(p.desconto) + num(p.taxa_entrega));
 const pagoP = p => p.status_pagamento === 'Pago' ? totalP(p) : Math.min(num(p.valor_pago), totalP(p));
@@ -484,7 +508,7 @@ const custoItem = i => num(i.custo_unit) || num((S.tipos_doce.find(t => t.nome =
 const dtP = p => new Date(`${p.data_entrega}T${(p.hora_entrega || '23:59').slice(0,5)}:00`);
 const atrasado = p => ABERTO(p) && p.status !== 'Orçamento' && dtP(p) < new Date();
 const pertoPrazo = p => { const h = (dtP(p) - new Date()) / 36e5; return ABERTO(p) && !['Pronto','Orçamento'].includes(p.status) && h >= 0 && h <= 24; };
-const pedidosCli = c => S.pedidos.filter(p => p.cliente_id === c.id);
+const pedidosCli = c => (IX().pc.get(c.id) || []).slice();
 const frequente = c => pedidosCli(c).filter(VENDA).length >= 3;
 const nomeCli = p => (cliDe(p) || {}).nome || 'Cliente sem cadastro';
 const byDateAsc = (a, b) => (a.data_entrega + (a.hora_entrega || '99')).localeCompare(b.data_entrega + (b.hora_entrega || '99'));
@@ -500,20 +524,32 @@ function toast(msg, ms = 2600) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), ms);
 }
-let SHEET_STACK = [];
+let SHEET_STACK = []; let PUBLICA = false;
 function openSheet(title, html, opts = {}) {
   const ov = document.createElement('div'); ov.className = 'ov';
   ov.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="grab"></div>
     <div class="sh"><h3>${title}</h3>${opts.head || ''}<button class="iconbtn" onclick="closeSheet()" aria-label="Fechar">${ic('close')}</button></div>
     <div class="sb">${html}</div></div>`;
   ov.addEventListener('click', e => { if (e.target === ov) closeSheet(); });
-  $('#sheets').appendChild(ov); SHEET_STACK.push(ov);
+  $('#sheets').appendChild(ov); SHEET_STACK.push(ov); document.body.classList.add('lock'); ensureGuard();
   return ov.querySelector('.sb');
 }
 function closeSheet(all) {
-  if (all) { SHEET_STACK.forEach(s => s.remove()); SHEET_STACK = []; return; }
-  const s = SHEET_STACK.pop(); if (s) s.remove();
+  if (all) { SHEET_STACK.forEach(s => s.remove()); SHEET_STACK = []; }
+  else { const s = SHEET_STACK.pop(); if (s) s.remove(); }
+  if (!SHEET_STACK.length) document.body.classList.remove('lock');
 }
+/* botão/gesto "voltar" do celular: fecha a janela aberta ou volta para Hoje, em vez de sair do app */
+let _guard = false;
+function ensureGuard() {
+  if (_guard || PUBLICA) return;
+  if (SHEET_STACK.length || VIEW !== 'hoje') { try { history.pushState({ sc: 1 }, ''); _guard = true; } catch (e) { } }
+}
+window.addEventListener('popstate', () => {
+  _guard = false; if (PUBLICA) return;
+  if (SHEET_STACK.length) closeSheet(); else if (VIEW !== 'hoje') go('hoje');
+  ensureGuard();
+});
 function confirmBox(msg, okLabel = 'Confirmar', danger = true) {
   return new Promise(res => {
     const b = openSheet('Confirmar', `<p style="font-size:17px;font-weight:600">${msg}</p>
@@ -522,11 +558,11 @@ function confirmBox(msg, okLabel = 'Confirmar', danger = true) {
     b.querySelector('#cbOk').onclick = () => { closeSheet(); res(true); };
   });
 }
-const NAV = [['hoje','Hoje','home'],['agenda','Agenda','cal'],['pedidos','Pedidos','list'],['produtos','Produtos','bag'],['clientes','Clientes','users'],['financeiro','Financeiro','wallet'],['relatorios','Relatórios','chart']];
+const NAV = [['hoje','Hoje','home'],['agenda','Agenda','cal'],['pedidos','Pedidos','list'],['produtos','Produtos','bag'],['clientes','Clientes','users'],['financeiro','Financeiro','wallet','Finanças'],['relatorios','Relatórios','chart','Análises']];
 function renderNav() {
-  $('#navIn').innerHTML = NAV.map(([k, l, i]) => `<button class="${VIEW === k || (k === 'hoje' && ['producao','compras'].includes(VIEW)) || (k === 'clientes' && VIEW === 'aniversarios') || (k === 'relatorios' && VIEW === 'config') ? 'on' : ''}" onclick="go('${k}')"><span class="ic">${ic(i)}</span>${l}</button>`).join('');
+  $('#navIn').innerHTML = NAV.map(([k, l, i, sl]) => `<button class="${VIEW === k || (k === 'hoje' && ['producao','compras'].includes(VIEW)) || (k === 'clientes' && VIEW === 'aniversarios') || (k === 'relatorios' && VIEW === 'config') ? 'on' : ''}" onclick="go('${k}')"><span class="ic">${ic(i)}</span>${sl ? `<span class="lg-l">${l}</span><span class="sm-l">${sl}</span>` : l}</button>`).join('');
 }
-function go(v) { VIEW = v; render(); window.scrollTo(0, 0); }
+function go(v) { if (VIEW !== v) UI.lim = 40; VIEW = v; render(); window.scrollTo(0, 0); ensureGuard(); }
 function render() {
   renderNav();
   const p = P(); $('#brandName').textContent = p.nome_loja || 'Senhorita Cakes';
@@ -744,18 +780,25 @@ function vPedidos() {
   const quick = [['abertos', 'Em aberto'], ['todos', 'Todos'], ['atrasados', 'Atrasados'], ['receber', 'A receber'], ['orcamentos', 'Orçamentos']];
   let body;
   if (UI.pedMode === 'quadro') body = kanbanHtml(ps);
-  else body = ps.length ? `<div class="masonry">${ps.map(p => orderCard(p)).join('')}</div>` : emptyBox('🔍', 'Nenhum pedido encontrado');
+  else body = listaPed(ps);
   return `<div class="row" style="margin-top:8px"><div class="h2 grow" style="margin:0">Pedidos</div><button class="btn sm ouro" onclick="openPedidoForm(null,{orcamento:true})">📝 Novo orçamento</button></div>
     <div class="mut small" style="margin:4px 2px 0">${ps.length} de ${S.pedidos.length} pedidos</div>
-    <div class="row" style="margin:12px 0 6px"><div class="grow" style="position:relative"><input id="qPed" class="in" placeholder="Buscar cliente, doce, sabor, telefone…" value="${esc(UI.F.q)}" oninput="UI.F.q=this.value;refreshPedList()" style="padding-left:44px"><span style="position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--mut)">${ic('search')}</span></div>
+    <div class="row" style="margin:12px 0 6px"><div class="grow" style="position:relative"><input id="qPed" class="in" placeholder="Buscar cliente, doce, sabor, telefone…" value="${esc(UI.F.q)}" oninput="UI.F.q=this.value;clearTimeout(window._pq);window._pq=setTimeout(()=>{UI.lim=40;refreshPedList()},180)" style="padding-left:44px"><span style="position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--mut)">${ic('search')}</span></div>
       <button class="iconbtn" style="width:50px;height:50px;border-radius:16px;position:relative" onclick="openFiltros()" aria-label="Filtros">${ic('filter')}${nf ? `<span style="position:absolute;top:-4px;right:-4px;background:var(--rosa);border-radius:10px;font-size:12px;padding:0 6px;font-weight:800">${nf}</span>` : ''}</button></div>
     <div class="chips">${quick.map(([k, l]) => `<button class="chip ${UI.pedQuick === k ? 'on' : ''}" onclick="UI.pedQuick='${k}';render()">${l}</button>`).join('')}${nf ? `<button class="chip" onclick="limparFiltros()">✕ Limpar filtros</button>` : ''}</div>
     <div class="seg"><button class="${UI.pedMode === 'lista' ? 'on' : ''}" onclick="UI.pedMode='lista';render()">Cards</button><button class="${UI.pedMode === 'quadro' ? 'on' : ''}" onclick="UI.pedMode='quadro';render()">Quadro de fluxo</button></div>
     <div id="pedBody">${body}</div>`;
 }
+/* mostra os pedidos aos poucos: a tela abre na hora mesmo com centenas de pedidos */
+function listaPed(ps) {
+  if (!ps.length) return emptyBox('🔍', 'Nenhum pedido encontrado');
+  const lim = UI.lim || 40;
+  return `<div class="masonry">${ps.slice(0, lim).map(p => orderCard(p)).join('')}</div>${ps.length > lim ? maisBtn(ps.length - lim, 'refreshPedList()') : ''}`;
+}
+function maisBtn(rest, fn) { return `<button class="btn ghost full" style="margin:6px 0 10px" onclick="UI.lim=(UI.lim||40)+60;${fn}">Mostrar mais (${rest} restantes)</button>`; }
 function refreshPedList() {
   const ps = filtrar(); const el = $('#pedBody'); if (!el) return;
-  el.innerHTML = UI.pedMode === 'quadro' ? kanbanHtml(ps) : ps.length ? `<div class="masonry">${ps.map(p => orderCard(p)).join('')}</div>` : emptyBox('🔍', 'Nenhum pedido encontrado');
+  el.innerHTML = UI.pedMode === 'quadro' ? kanbanHtml(ps) : listaPed(ps);
   if (UI.pedMode === 'quadro') bindKanban();
 }
 function limparFiltros() { UI.F = { q: UI.F.q, status: [], pag: [], origem: [], tipo: [], de: '', ate: '' }; render(); }
@@ -782,14 +825,14 @@ function openSearch() { UI.pedQuick = 'todos'; UI.pedMode = 'lista'; go('pedidos
 function kanbanHtml(ps) {
   const cols = STATUS.filter(s => s !== 'Cancelado' || UI.F.status.includes('Cancelado'));
   return `<p class="mut small" style="margin:0 2px 8px">Arraste os cards (no computador) ou toque em ◀ ▶ para mudar o status.</p><div class="kb">${cols.map(s => {
-    const list = ps.filter(p => p.status === s);
-    return `<div class="col" data-st="${s}"><div class="colh"><span class="pill ${ST_CLS[s]}">${ST_ICO[s]} ${s}</span><span class="mut">${list.length}</span></div>
+    const all = ps.filter(p => p.status === s); const list = all.slice(0, s === 'Entregue' ? 25 : 60);
+    return `<div class="col" data-st="${s}"><div class="colh"><span class="pill ${ST_CLS[s]}">${ST_ICO[s]} ${s}</span><span class="mut">${all.length}</span></div>
       ${list.map(p => { const k = STATUS.indexOf(s); return `<div class="kc" draggable="true" data-id="${p.id}">
         <div onclick="openPedido('${p.id}')"><div class="tiny" style="font-weight:800;color:var(--roxo-d)">${fmtDLong(p.data_entrega)} · ${fmtH(p.hora_entrega)}</div>
         <div style="font-weight:800">${esc(nomeCli(p))}</div><div class="small">${itensDe(p).slice(0, 2).map(i => esc(descItem(i))).join('<br>')}</div>
         ${atrasado(p) ? '<span class="tag bad">Atrasado</span>' : ''}${restP(p) > 0 && VENDA(p) ? `<span class="tag warn">Falta ${brl(restP(p))}</span>` : ''}</div>
         ${actsHtml(`openPedidoForm('${p.id}')`, `delPedido('${p.id}')`)}
-        <div class="mv">${k > 0 ? `<button onclick="setStatus('${p.id}','${STATUS[k - 1]}')">◀ ${STATUS[k - 1]}</button>` : ''}${k < 4 ? `<button onclick="setStatus('${p.id}','${STATUS[k + 1]}')">${STATUS[k + 1]} ▶</button>` : ''}</div></div>`; }).join('')}
+        <div class="mv">${k > 0 ? `<button onclick="setStatus('${p.id}','${STATUS[k - 1]}')">◀ ${STATUS[k - 1]}</button>` : ''}${k < 4 ? `<button onclick="setStatus('${p.id}','${STATUS[k + 1]}')">${STATUS[k + 1]} ▶</button>` : ''}</div></div>`; }).join('')}${all.length > list.length ? `<div class="mut small center" style="padding:8px">+ ${all.length - list.length} pedido(s). Use a busca ou os filtros.</div>` : ''}
     </div>`; }).join('')}</div>`;
 }
 function bindKanban() {
@@ -911,7 +954,7 @@ function pickProdutos() {
   const el = $('#pfPick'); if (!el) return; const q = norm(D._busca || '');
   if (!q && !D._mostrarTodos) { el.innerHTML = `<button style="grid-column:1/-1;box-shadow:none;background:var(--lil3);padding:12px;text-align:center;font-weight:800;color:var(--roxo-d)" onclick="D._mostrarTodos=true;pickProdutos()">Ver todos os produtos (${tiposAtivos().length})</button>`; return; }
   const list = tiposAtivos().filter(t => !q || norm([t.nome, t.categoria, t.descricao].join(' ')).includes(q));
-  el.innerHTML = list.length ? list.map(t => { const f = (t.fotos || [])[0] || t.foto_url; return `<button onclick="addProduto('${t.id}')">${f ? `<img src="${esc(f)}" alt="">` : '<div class="noph">🧁</div>'}<div class="t">${esc(t.nome)}<small>${brl(t.preco_base)} / ${esc(t.unidade)}</small></div></button>`; }).join('')
+  el.innerHTML = list.length ? list.map(t => { const f = (t.fotos || [])[0] || t.foto_url; return `<button onclick="addProduto('${t.id}')">${f ? `<img src="${esc(f)}" alt="" loading="lazy" decoding="async">` : '<div class="noph">🧁</div>'}<div class="t">${esc(t.nome)}<small>${brl(t.preco_base)} / ${esc(t.unidade)}</small></div></button>`; }).join('')
     : `<div class="mut small" style="grid-column:1/-1">Nenhum produto com “${esc(D._busca)}”. <a href="#" onclick="closeSheet(true);go('produtos');openProduto();return false">Cadastrar produto</a></div>`;
 }
 function addProduto(id) {
@@ -1061,7 +1104,7 @@ function vClientes() {
   const list = S.clientes.filter(c => !q || norm([c.nome, c.telefone, c.observacoes, c.origem].join(' ')).includes(q) || (digits(q) && digits(c.telefone).includes(digits(q))))
     .map(c => ({ c, st: cliStats(c) })).sort((a, b) => b.st.total - a.st.total || a.c.nome.localeCompare(b.c.nome));
   return `<div class="row" style="margin-top:8px"><div class="h2 grow" style="margin:0">Clientes</div><button class="btn sm rosa" onclick="go('aniversarios')">🎂 Aniversários</button><button class="btn sm" onclick="openClienteForm()">${ic('plus')} Cliente</button></div>
-    <div style="position:relative;margin:12px 0"><input class="in" placeholder="Buscar por nome, telefone, preferência…" value="${esc(UI.cliQ)}" oninput="UI.cliQ=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{render();const i=document.querySelector('#view input');i.focus();i.setSelectionRange(99,99)},250)" style="padding-left:44px"><span style="position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--mut)">${ic('search')}</span></div>
+    <div style="position:relative;margin:12px 0"><input class="in" placeholder="Buscar por nome, telefone, preferência…" value="${esc(UI.cliQ)}" oninput="UI.cliQ=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{UI.lim=40;render();const i=document.querySelector('#view input');i.focus();i.setSelectionRange(99,99)},250)" style="padding-left:44px"><span style="position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--mut)">${ic('search')}</span></div>
     ${(() => { const ev = proximosEventos(30); return `<div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,var(--lil3),var(--rosa2))">
       <div class="row"><b class="grow">🎂 Próximos aniversários (30 dias)</b><button class="btn sm ghost" onclick="go('aniversarios')">Ver todos</button></div>
       ${ev.length ? ev.map(e => `<div class="li" style="cursor:pointer" onclick="go('aniversarios')"><div class="ico" style="background:#fff;font-size:13px;font-weight:800;color:var(--roxo-d);flex-direction:column;line-height:1"><span style="font-size:17px">${e.prox.slice(8)}</span>${MES3[+e.prox.slice(5, 7) - 1]}</div>
@@ -1069,7 +1112,7 @@ function vClientes() {
         <span class="tag ${e.dias <= 7 ? 'warn' : ''}">${e.dias === 0 ? 'hoje!' : e.dias === 1 ? 'amanhã' : e.dias + ' dias'}</span></div>`).join('') : '<p class="small mut" style="margin:8px 0 0">Nenhum aniversário nos próximos 30 dias. Cadastre a data de aniversário na ficha do cliente ou marque o pedido como aniversário.</p>'}
     </div>`; })()}
     <p class="mut small" style="margin:0 2px 10px">${S.clientes.length} clientes · ${S.clientes.filter(frequente).length} frequentes (3+ pedidos)</p>
-    ${list.length ? `<div class="masonry">${list.map(({ c, st }, k) => `<div class="card cc tap" onclick="openCliente('${c.id}')">
+    ${list.length ? `<div class="masonry">${list.slice(0, UI.lim || 40).map(({ c, st }, k) => `<div class="card cc tap" onclick="openCliente('${c.id}')">
       <div class="av" style="background:${AV_COLORS[(c.nome.charCodeAt(0) || 0) % AV_COLORS.length]}">${esc((c.nome[0] || '?').toUpperCase())}</div>
       <div class="nm">${esc(c.nome)}</div>
       <div class="meta">${c.origem === 'Instagram' ? '📸' : c.origem === 'WhatsApp' ? '💬' : '🤝'} ${esc(c.origem)}${c.telefone ? ' · ' + esc(c.telefone) : ''}</div>
@@ -1077,7 +1120,7 @@ function vClientes() {
       <div class="row" style="margin-top:8px;justify-content:space-between"><span class="small"><b>${st.n}</b> pedido(s)</span><b>${brl0(st.total)}</b></div>
       ${c.observacoes ? `<div class="wish">💗 ${esc(c.observacoes.length > 110 ? c.observacoes.slice(0, 110) + '…' : c.observacoes)}</div>` : ''}
       ${actsHtml(`openClienteForm('${c.id}')`, `delCliente('${c.id}')`)}
-    </div>`).join('')}</div>` : emptyBox('👩', 'Nenhum cliente encontrado')}`;
+    </div>`).join('')}</div>${list.length > (UI.lim || 40) ? maisBtn(list.length - (UI.lim || 40), 'render()') : ''}` : emptyBox('👩', 'Nenhum cliente encontrado')}`;
 }
 function openCliente(id) {
   const c = S.clientes.find(x => x.id === id); if (!c) return;
@@ -1183,7 +1226,7 @@ function vFinanceiro() {
     <div class="h3">Formas de pagamento (recebido no mês)</div>
     <div class="card">${hBars(Object.entries(formas).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, v, sub: f.recebido ? Math.round(v / f.recebido * 100) + '%' : '' })), 'linear-gradient(90deg,var(--ouro),#E5C98C)', brl)}</div>
     <div class="h3">Contas a receber <span class="sp"></span><span class="tag bad">${brl(sum(receber, restP))}</span></div>
-    <div class="card">${receber.length ? receber.map(p => `<div class="li" onclick="openPedido('${p.id}')" style="cursor:pointer"><div class="ico">${atrasado(p) || p.data_entrega < today() ? '⏰' : '💸'}</div><div class="grow"><b>${esc(nomeCli(p))}</b><div class="tiny mut">${fmtDLong(p.data_entrega)} · ${p.status} · ${p.status_pagamento}</div></div><div class="v" style="color:var(--bad)">${brl(restP(p))}</div></div>`).join('') : '<div class="mut">Tudo recebido! 🎉</div>'}</div>`;
+    <div class="card">${receber.length ? receber.slice(0, 30).map(p => `<div class="li" onclick="openPedido('${p.id}')" style="cursor:pointer"><div class="ico">${atrasado(p) || p.data_entrega < today() ? '⏰' : '💸'}</div><div class="grow"><b>${esc(nomeCli(p))}</b><div class="tiny mut">${fmtDLong(p.data_entrega)} · ${p.status} · ${p.status_pagamento}</div></div><div class="v" style="color:var(--bad)">${brl(restP(p))}</div></div>`).join('') : '<div class="mut">Tudo recebido! 🎉</div>'}${receber.length > 30 ? `<div class="mut small center" style="padding-top:8px">+ ${receber.length - 30} pedido(s) a receber. Veja todos em Pedidos › A receber.</div>` : ''}</div>`;
 }
 function margemHtml() {
   const ts = tiposAtivos().filter(t => num(t.preco_base) > 0);
@@ -1365,7 +1408,7 @@ function vProdutos() {
 function produtoCard(t) {
   const f = (t.fotos || [])[0] || t.foto_url; const mg = num(t.preco_base) ? Math.round((num(t.preco_base) - num(t.custo_unit)) / num(t.preco_base) * 100) : 0;
   return `<div class="card prd tap" onclick="openProduto('${t.id}')" style="${t.ativo === false ? 'opacity:.55' : ''}">
-    ${f ? `<img class="ph" src="${esc(f)}" alt="${esc(t.nome)}" loading="lazy">` : '<div class="noph">🧁</div>'}
+    ${f ? `<img class="ph" src="${esc(f)}" alt="${esc(t.nome)}" loading="lazy" decoding="async">` : '<div class="noph">🧁</div>'}
     <div class="bd"><div class="nm">${esc(t.nome)}</div>
       ${t.categoria ? `<span class="tag">${esc(t.categoria)}</span>` : ''}${t.ativo === false ? '<span class="tag">inativo</span>' : ''}${t.publico ? '<span class="tag ouro">📖 cardápio</span>' : ''}
       <div class="pr">${brl(t.preco_base)} <span class="tiny mut">/ ${esc(t.unidade)}${t.tamanho ? ' · ' + esc(t.tamanho) : ''}</span></div>
@@ -1457,7 +1500,7 @@ function htmlOrcamento(o, preview) {
       <p>${orc ? 'Preparamos este orçamento com tudo o que combinamos.' : 'Aqui está tudo o que combinamos para o seu pedido.'}</p>
       <div class="stats"><div class="st"><b>${fmtD(p.data_entrega).slice(0, 5)}</b>${p.tipo_entrega === 'Entrega' ? 'entrega' : 'retirada'}${p.hora_entrega ? ' · ' + fmtH(p.hora_entrega) : ''}</div><div class="st"><b>${brl0(tot)}</b>total</div></div></div>
     <div class="h3">Itens escolhidos</div>
-    <div class="masonry">${its.map(i => `<div class="card prd">${i.foto ? `<img class="ph" src="${esc(i.foto)}" alt="${esc(i.tipo_doce)}">` : '<div class="noph">🧁</div>'}
+    <div class="masonry">${its.map(i => `<div class="card prd">${i.foto ? `<img class="ph" src="${esc(i.foto)}" alt="${esc(i.tipo_doce)}" loading="lazy" decoding="async">` : '<div class="noph">🧁</div>'}
       <div class="bd"><div class="nm">${esc(i.tipo_doce)}</div>
         ${[i.sabor && '🍰 Sabor: ' + i.sabor, i.recheio && '🍯 Recheio: ' + i.recheio, i.tamanho && '📏 ' + i.tamanho].filter(Boolean).map(x => `<div class="small" style="margin-top:3px">${esc(x)}</div>`).join('')}
         ${i.descricao ? `<div class="tiny mut" style="margin-top:6px">${esc(i.descricao)}</div>` : ''}
@@ -1479,6 +1522,7 @@ function htmlOrcamento(o, preview) {
   </div>`;
 }
 async function paginaOrcamento(tok) {
+  PUBLICA = true;
   const L = $('#login'); L.className = 'pubwrap'; L.classList.remove('hidden'); $('#app').classList.add('hidden');
   L.innerHTML = '<div class="pub">' + emptyBox('🧁', 'Carregando seu orçamento…') + '</div>';
   try {
@@ -1822,19 +1866,11 @@ document.addEventListener('visibilitychange', async () => {
   }
 });
 
-/* ---------------- PWA: ícone e manifesto gerados aqui mesmo ---------------- */
+/* ---------------- PWA: instala na tela inicial e abre rápido (service worker) ---------------- */
 function setupPWA() {
-  try {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d');
-    const g = x.createLinearGradient(0, 0, 512, 512); g.addColorStop(0, '#B9A2F0'); g.addColorStop(1, '#F5B5C9');
-    x.fillStyle = g; x.fillRect(0, 0, 512, 512);
-    x.font = '300px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🧁', 256, 280);
-    const png = cv.toDataURL('image/png');
-    $('#appleIcon').href = png;
-    const base = location.href.split('#')[0].split('?')[0];
-    const man = { name: 'Senhorita Cakes', short_name: 'Senhorita', start_url: base, scope: base.replace(/[^/]*$/, ''), display: 'standalone', background_color: '#FBF9FF', theme_color: '#8E6FD8', lang: 'pt-BR', icons: [{ src: png, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
-    const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)); document.head.appendChild(l);
-  } catch (e) { }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  }
 }
 
 async function init() {
