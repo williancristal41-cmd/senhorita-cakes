@@ -280,3 +280,26 @@ create policy "sc_notas_enviar" on storage.objects for insert to authenticated
 drop policy if exists "sc_notas_apagar" on storage.objects;
 create policy "sc_notas_apagar" on storage.objects for delete to authenticated
   using (bucket_id = 'sc-notas' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
+
+-- ---------- v1.3: datas especiais (aniversários) para lembrar no ano seguinte ----------
+create table if not exists public.sc_datas (
+  id uuid primary key default gen_random_uuid(),
+  negocio_id uuid not null default public.sc_meu_negocio() references public.sc_negocios(id) on delete cascade,
+  cliente_id uuid references public.sc_clientes(id) on delete cascade,
+  pedido_id uuid references public.sc_pedidos(id) on delete set null,
+  pessoa text not null,
+  tipo text not null default 'Aniversário',
+  data date not null,
+  observacoes text,
+  contatos jsonb not null default '[]'::jsonb,   -- [{ano, acao, em}]
+  criado_em timestamptz not null default now()
+);
+create index if not exists sc_datas_negocio_idx on public.sc_datas(negocio_id);
+create index if not exists sc_datas_cliente_idx on public.sc_datas(cliente_id);
+create index if not exists sc_datas_pedido_idx on public.sc_datas(pedido_id);
+alter table public.sc_datas enable row level security;
+drop policy if exists "negocio_rw" on public.sc_datas;
+create policy "negocio_rw" on public.sc_datas for all to authenticated
+  using (negocio_id = (select public.sc_meu_negocio()))
+  with check (negocio_id = (select public.sc_meu_negocio()));
+grant select, insert, update, delete on public.sc_datas to authenticated;

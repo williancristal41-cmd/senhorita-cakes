@@ -108,7 +108,7 @@ main{max-width:1180px;margin:0 auto;padding:6px 14px calc(var(--nav) + 90px + va
 .band.s-orc{background:#D9D5E3}.band.s-con{background:var(--lil)}.band.s-pro{background:var(--ouro)}.band.s-pron{background:var(--rosa)}.band.s-ent{background:#7FCFA8}.band.s-can{background:#D5D5D5}
 .alertflag{position:absolute;top:14px;right:10px}
 /* ações rápidas nos cards */
-.acts{display:flex;gap:6px;margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .acts button{flex:1;min-height:38px;border-radius:12px;background:var(--lil3);color:var(--roxo-d);font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .acts button svg{width:16px;height:16px}
 .acts button.d{background:var(--bad2);color:var(--bad)}
@@ -350,7 +350,7 @@ const IC = {
 const ic = (n, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 
 /* ---------------- Estado ---------------- */
-let S = { clientes:[], pedidos:[], itens_pedido:[], despesas:[], tipos_doce:[], sabores:[], parametros:{}, membros:[], convites:[] };
+let S = { clientes:[], pedidos:[], itens_pedido:[], despesas:[], datas:[], tipos_doce:[], sabores:[], parametros:{}, membros:[], convites:[] };
 let MODE = 'demo';      // 'demo' (dados no aparelho) | 'cloud' (Supabase)
 let sb = null, NEG = null, USER = null;
 let VIEW = 'hoje';
@@ -363,10 +363,10 @@ const DEFAULT_PARAMS = { nome_loja:'Senhorita Cakes', whatsapp_loja:'', meta_men
 const P = () => ({ ...DEFAULT_PARAMS, ...(S.parametros || {}) });
 
 /* ---------------- Camada de dados ---------------- */
-const TABLES = ['clientes','pedidos','itens_pedido','despesas','tipos_doce','sabores'];
+const TABLES = ['clientes','pedidos','itens_pedido','despesas','tipos_doce','sabores','datas'];
 const LocalAPI = {
   key: 'sc_demo_db_v1',
-  db() { const d = JSON.parse(LS.getItem(this.key) || 'null'); return d || { clientes:[], pedidos:[], itens_pedido:[], despesas:[], tipos_doce:[], sabores:[], parametros:{...DEFAULT_PARAMS}, membros:[], convites:[] }; },
+  db() { const d = JSON.parse(LS.getItem(this.key) || 'null'); if (d) { TABLES.forEach(t => { d[t] = d[t] || []; }); return d; } return { clientes:[], pedidos:[], itens_pedido:[], despesas:[], datas:[], tipos_doce:[], sabores:[], parametros:{...DEFAULT_PARAMS}, membros:[], convites:[] }; },
   save(d) { LS.setItem(this.key, JSON.stringify(d)); },
   async loadAll() { return this.db(); },
   async insert(t, rows) { const d = this.db(); const now = new Date().toISOString(); const out = rows.map(r => ({ id: uid(), criado_em: now, ...r })); d[t].push(...out); this.save(d); return out; },
@@ -497,14 +497,14 @@ function confirmBox(msg, okLabel = 'Confirmar', danger = true) {
 }
 const NAV = [['hoje','Hoje','home'],['agenda','Agenda','cal'],['pedidos','Pedidos','list'],['clientes','Clientes','users'],['financeiro','Financeiro','wallet'],['relatorios','Relatórios','chart']];
 function renderNav() {
-  $('#navIn').innerHTML = NAV.map(([k, l, i]) => `<button class="${VIEW === k || (k === 'hoje' && ['producao','compras'].includes(VIEW)) || (k === 'relatorios' && VIEW === 'config') ? 'on' : ''}" onclick="go('${k}')"><span class="ic">${ic(i)}</span>${l}</button>`).join('');
+  $('#navIn').innerHTML = NAV.map(([k, l, i]) => `<button class="${VIEW === k || (k === 'hoje' && ['producao','compras'].includes(VIEW)) || (k === 'clientes' && VIEW === 'aniversarios') || (k === 'relatorios' && VIEW === 'config') ? 'on' : ''}" onclick="go('${k}')"><span class="ic">${ic(i)}</span>${l}</button>`).join('');
 }
 function go(v) { VIEW = v; render(); window.scrollTo(0, 0); }
 function render() {
   renderNav();
   const p = P(); $('#brandName').textContent = p.nome_loja || 'Senhorita Cakes';
   $('#brandSub').innerHTML = 'Pedidos &amp; Doces';
-  const V = { hoje: vHoje, agenda: vAgenda, pedidos: vPedidos, clientes: vClientes, financeiro: vFinanceiro, relatorios: vRelatorios, config: vConfig, producao: vProducao, compras: vCompras };
+  const V = { aniversarios: vAniversarios, hoje: vHoje, agenda: vAgenda, pedidos: vPedidos, clientes: vClientes, financeiro: vFinanceiro, relatorios: vRelatorios, config: vConfig, producao: vProducao, compras: vCompras };
   $('#view').innerHTML = (V[VIEW] || vHoje)();
   if (VIEW === 'pedidos' && UI.pedMode === 'quadro') bindKanban();
 }
@@ -546,8 +546,8 @@ function alertsHtml() {
   if (sobre.length) out.push(`<div class="alert warn" onclick="go('agenda')">📅 <div><b>Dias cheios</b> (limite ${lim}/dia): ${sobre.join(', ')}</div></div>`);
   const orc = S.pedidos.filter(p => p.status === 'Orçamento' && p.data_entrega >= today() && p.data_entrega <= addDays(today(), 7));
   if (orc.length) out.push(`<div class="alert info" onclick="UI.pedQuick='orcamentos';go('pedidos')">📝 <div><b>${orc.length} orçamento(s)</b> para os próximos 7 dias aguardando confirmação.</div></div>`);
-  const aniv = S.clientes.filter(c => c.aniversario).map(c => ({ c, dias: diasAteAniv(c.aniversario) })).filter(x => x.dias <= 10).sort((a, b) => a.dias - b.dias);
-  if (aniv.length) out.push(`<div class="alert info">🎂 <div><b>Aniversários chegando:</b> ${aniv.map(x => `${esc(firstName(x.c.nome))} (${x.dias === 0 ? 'hoje!' : fmtD(x.c.aniversario).slice(0,5)})`).join(', ')} — boa hora para oferecer um bolo!</div></div>`);
+  const ev = proximosEventos(15);
+  if (ev.length) out.push(`<div class="alert info" onclick="go('aniversarios')" style="cursor:pointer">🎂 <div><b>${ev.length} aniversário(s) nos próximos 15 dias:</b> ${ev.slice(0, 4).map(e => `${esc(e.pessoa)} (${e.dias === 0 ? 'hoje!' : fmtD(e.prox).slice(0, 5)})`).join(', ')} — toque para parabenizar ou oferecer um bolo</div></div>`);
   return out.join('');
 }
 function diasAteAniv(a) {
@@ -870,6 +870,8 @@ function openPedidoForm(id, opt = {}) {
         itens: p ? itensDe(p).map(i => ({ ...i, _keep: !opt.duplicar })) : [novoItem()] };
   if (opt.duplicar) { D.data_entrega = addDays(today(), num(P().antecedencia_min_dias) || 0); D.valor_pago = 0; D.status_pagamento = 'Não pago'; D.status = 'Confirmado'; D.itens.forEach(i => { delete i.id; i.produzido = false; }); }
   if (!D.cliente_id && opt.cliente_id) D.cliente_id = opt.cliente_id;
+  const dt = p && !opt.duplicar ? S.datas.find(x => x.pedido_id === p.id) : null;
+  D._aniv = dt ? { on: true, id: dt.id, pessoa: dt.pessoa, data: dt.data } : { on: false, id: null, pessoa: '', data: '' };
   const titulo = D._id ? 'Editar pedido' : opt.duplicar ? 'Duplicar pedido' : 'Novo pedido';
   openSheet(titulo, `<div id="pf"></div>`);
   renderPF();
@@ -898,6 +900,10 @@ function renderPF() {
   <div id="pfItens">${D.itens.map((i, k) => itemRow(i, k)).join('')}</div>
   <button class="btn ghost full" onclick="D.itens.push(novoItem());renderPF()">${ic('plus')} Adicionar item</button>
   ${dl('dlSab', saboresCat('sabor').map(s => s.nome))}${dl('dlRec', saboresCat('recheio').map(s => s.nome))}${dl('dlTam', ['1 kg', '1,5 kg', '2 kg', '3 kg', 'P (15 cm)', 'M (20 cm)', 'G (25 cm)', 'cento', 'meio cento', 'caixa c/ 6', 'caixa c/ 12'])}
+  <div class="h3">🎂 Aniversário</div>
+  <label class="check" style="border:0;padding-top:0"><input type="checkbox" ${D._aniv.on ? 'checked' : ''} onchange="D._aniv.on=this.checked;renderPF()"><span class="tx">Este pedido é para um aniversário (lembrar no ano que vem)</span></label>
+  ${D._aniv.on ? `<div class="g2"><div class="f"><label>Aniversariante</label><input class="in" placeholder="Ex.: Alice (filha)" value="${esc(D._aniv.pessoa)}" oninput="D._aniv.pessoa=this.value"></div>
+    <div class="f"><label>Data do aniversário</label><input type="date" class="in" value="${D._aniv.data || D.data_entrega}" onchange="D._aniv.data=this.value"></div></div>` : ''}
   <div class="h3">Decoração</div>
   <div class="f"><label>Tema</label><input class="in" placeholder="Ex.: Princesas, Jardim, Futebol…" value="${esc(D.tema || '')}" oninput="D.tema=this.value"></div>
   <div class="f"><label>Decoração</label><input class="in" placeholder="Ex.: chantininho lilás, topo de papel, flores…" value="${esc(D.decoracao || '')}" oninput="D.decoracao=this.value"></div>
@@ -961,6 +967,7 @@ async function salvarPedido() {
   if (!D.data_entrega) return toast('Informe a data');
   const itens = D.itens.filter(i => i.tipo_doce && num(i.quantidade) > 0);
   if (!itens.length) return toast('Adicione pelo menos um item');
+  if (D._aniv.on && !(D._aniv.pessoa || '').trim()) return toast('Informe o nome do aniversariante');
   const btns = document.querySelectorAll('#pf .btn.pri'); btns.forEach(b => b.disabled = true);
   try {
     await guard(async () => {
@@ -990,6 +997,10 @@ async function salvarPedido() {
       for (const i of itens.filter(i => i.id && i._keep)) await DB.update('itens_pedido', i.id, clean(i));
       const novos = itens.filter(i => !(i.id && i._keep)).map(i => ({ ...clean(i), pedido_id: pid }));
       if (novos.length) await DB.insert('itens_pedido', novos);
+      if (D._aniv.on && (D._aniv.pessoa || '').trim()) {
+        const row = { cliente_id: D.cliente_id, pedido_id: pid, pessoa: D._aniv.pessoa.trim(), tipo: 'Aniversário', data: D._aniv.data || D.data_entrega };
+        if (D._aniv.id) await DB.update('datas', D._aniv.id, row); else await DB.insert('datas', row);
+      } else if (!D._aniv.on && D._aniv.id) await DB.remove('datas', [D._aniv.id]);
     }, '🎂 Pedido salvo!');
     closeSheet(true); render();
   } catch (e) { btns.forEach(b => b.disabled = false); }
@@ -1002,8 +1013,14 @@ function vClientes() {
   const q = norm(UI.cliQ);
   const list = S.clientes.filter(c => !q || norm([c.nome, c.telefone, c.observacoes, c.origem].join(' ')).includes(q) || (digits(q) && digits(c.telefone).includes(digits(q))))
     .map(c => ({ c, st: cliStats(c) })).sort((a, b) => b.st.total - a.st.total || a.c.nome.localeCompare(b.c.nome));
-  return `<div class="row" style="margin-top:8px"><div class="h2 grow" style="margin:0">Clientes</div><button class="btn sm" onclick="openClienteForm()">${ic('plus')} Cliente</button></div>
+  return `<div class="row" style="margin-top:8px"><div class="h2 grow" style="margin:0">Clientes</div><button class="btn sm rosa" onclick="go('aniversarios')">🎂 Aniversários</button><button class="btn sm" onclick="openClienteForm()">${ic('plus')} Cliente</button></div>
     <div style="position:relative;margin:12px 0"><input class="in" placeholder="Buscar por nome, telefone, preferência…" value="${esc(UI.cliQ)}" oninput="UI.cliQ=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{render();const i=document.querySelector('#view input');i.focus();i.setSelectionRange(99,99)},250)" style="padding-left:44px"><span style="position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--mut)">${ic('search')}</span></div>
+    ${(() => { const ev = proximosEventos(30); return `<div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,var(--lil3),var(--rosa2))">
+      <div class="row"><b class="grow">🎂 Próximos aniversários (30 dias)</b><button class="btn sm ghost" onclick="go('aniversarios')">Ver todos</button></div>
+      ${ev.length ? ev.map(e => `<div class="li" style="cursor:pointer" onclick="go('aniversarios')"><div class="ico" style="background:#fff;font-size:13px;font-weight:800;color:var(--roxo-d);flex-direction:column;line-height:1"><span style="font-size:17px">${e.prox.slice(8)}</span>${MES3[+e.prox.slice(5, 7) - 1]}</div>
+        <div class="grow"><b>${esc(e.pessoa)}</b><div class="tiny mut">${e.cliente && norm(e.cliente.nome) !== norm(e.pessoa) ? 'cliente: ' + esc(e.cliente.nome) + ' · ' : ''}${e.contato ? '✅ ' + esc(e.contato.acao) : 'sem contato ainda'}</div></div>
+        <span class="tag ${e.dias <= 7 ? 'warn' : ''}">${e.dias === 0 ? 'hoje!' : e.dias === 1 ? 'amanhã' : e.dias + ' dias'}</span></div>`).join('') : '<p class="small mut" style="margin:8px 0 0">Nenhum aniversário nos próximos 30 dias. Cadastre a data de aniversário na ficha do cliente ou marque o pedido como aniversário.</p>'}
+    </div>`; })()}
     <p class="mut small" style="margin:0 2px 10px">${S.clientes.length} clientes · ${S.clientes.filter(frequente).length} frequentes (3+ pedidos)</p>
     ${list.length ? `<div class="masonry">${list.map(({ c, st }, k) => `<div class="card cc tap" onclick="openCliente('${c.id}')">
       <div class="av" style="background:${AV_COLORS[(c.nome.charCodeAt(0) || 0) % AV_COLORS.length]}">${esc((c.nome[0] || '?').toUpperCase())}</div>
@@ -1035,6 +1052,8 @@ function openCliente(id) {
       <button class="btn" onclick="closeSheet();openClienteForm('${c.id}')">${ic('edit')} Editar</button>
       <button class="btn del" onclick="delCliente('${c.id}')">${ic('trash')} Excluir</button>
     </div>
+    <div class="h3">🎂 Datas especiais <span class="sp"></span><button class="btn sm" onclick="closeSheet();openData(null,'${c.id}')">${ic('plus')} Data</button></div>
+    ${(() => { const ev = eventosDe(c); return ev.length ? `<div class="card" style="margin-bottom:12px">${ev.map(e => `<div class="li"><div class="ico">🎂</div><div class="grow"><b>${esc(e.pessoa)}</b><div class="tiny mut">${fmtD(e.data).slice(0, 5)} · ${e.dias === 0 ? 'hoje!' : 'em ' + e.dias + ' dia(s)'}${e.contato ? ' · ✅ ' + esc(e.contato.acao) : ''}</div></div></div>`).join('')}</div>` : '<p class="mut small">Nenhuma data cadastrada. Ao marcar um pedido como “aniversário”, ela aparece aqui.</p>'; })()}
     <div class="h3">Histórico de pedidos (${ps.length})</div>
     ${ps.length ? `<div class="masonry">${ps.map(p => orderCard(p)).join('')}</div>` : emptyBox('🧁', 'Ainda sem pedidos')}`);
 }
@@ -1187,6 +1206,101 @@ async function delDespesa(id) {
   await guard(async () => { await DB.remove('despesas', [id]); try { await API().removeNotas((d && d.anexos) || []); } catch (e) { console.error(e); } }, 'Despesa excluída');
   closeSheet(true); render();
 }
+</script>
+<script>
+/* ---------------- ANIVERSÁRIOS E DATAS ESPECIAIS ---------------- */
+function proxData(d) {
+  const t = parseD(today()); const x = parseD(d);
+  let n = new Date(t.getFullYear(), x.getMonth(), x.getDate()); if (n < t) n = new Date(t.getFullYear() + 1, x.getMonth(), x.getDate());
+  return { prox: iso(n), dias: Math.round((n - t) / 864e5), ano: n.getFullYear() };
+}
+function todosEventos() {
+  const out = [];
+  for (const d of S.datas) {
+    const c = S.clientes.find(x => x.id === d.cliente_id) || null;
+    const pr = proxData(d.data);
+    out.push({ key: d.id, id: d.id, virtual: false, cliente: c, pessoa: d.pessoa, tipo: d.tipo || 'Aniversário', data: d.data, obs: d.observacoes, pedido_id: d.pedido_id, ...pr,
+      contato: (d.contatos || []).filter(x => x.ano === pr.ano).pop() || null, historico: d.contatos || [] });
+  }
+  for (const c of S.clientes) {
+    if (!c.aniversario) continue;
+    if (S.datas.some(d => d.cliente_id === c.id && norm(d.pessoa) === norm(c.nome))) continue;
+    out.push({ key: 'c:' + c.id, id: null, virtual: true, cliente: c, pessoa: c.nome, tipo: 'Aniversário', data: c.aniversario, obs: '', pedido_id: null, ...proxData(c.aniversario), contato: null, historico: [] });
+  }
+  return out.sort((a, b) => a.dias - b.dias);
+}
+const proximosEventos = n => todosEventos().filter(e => e.dias <= n);
+const eventosDe = c => todosEventos().filter(e => e.cliente && e.cliente.id === c.id);
+const eventoPorKey = k => todosEventos().find(e => e.key === k);
+function pedidoRef(e) {
+  if (e.pedido_id) { const p = S.pedidos.find(x => x.id === e.pedido_id); if (p) return p; }
+  if (!e.cliente) return null;
+  return pedidosCli(e.cliente).filter(VENDA).sort(byDateAsc).pop() || null;
+}
+function vAniversarios() {
+  const per = UI.anivPer || 30;
+  const list = todosEventos().filter(e => per === 999 || e.dias <= per);
+  return `<div class="row" style="margin-top:8px"><button class="iconbtn" onclick="go('clientes')">${ic('left')}</button><div class="h2 grow" style="margin:0">Aniversários</div><button class="btn sm" onclick="openData()">${ic('plus')} Data</button></div>
+    <p class="mut small" style="margin:10px 2px">Datas dos pedidos de aniversário e dos clientes. Mande um parabéns ou ofereça o bolo do ano que vem com antecedência.</p>
+    <div class="seg">${[[15, '15 dias'], [30, '30 dias'], [60, '60 dias'], [999, 'Todas']].map(([k, l]) => `<button class="${per === k ? 'on' : ''}" onclick="UI.anivPer=${k};render()">${l}</button>`).join('')}</div>
+    ${list.length ? `<div class="masonry wide">${list.map(eventoCard).join('')}</div>` : emptyBox('🎂', 'Nenhum aniversário neste período')}`;
+}
+function eventoCard(e) {
+  const p = pedidoRef(e); const k = esc(e.key);
+  const quando = e.dias === 0 ? '🎉 É hoje!' : e.dias === 1 ? 'Amanhã' : `em ${e.dias} dias`;
+  return `<div class="card">
+    <div class="row"><div style="background:linear-gradient(135deg,var(--lil),var(--rosa));color:#3A2560;border-radius:16px;padding:8px 10px;text-align:center;min-width:62px"><div style="font-size:22px;font-weight:800;line-height:1">${e.prox.slice(8)}</div><div class="tiny" style="font-weight:800">${MES3[+e.prox.slice(5, 7) - 1]}</div></div>
+      <div class="grow"><div style="font-weight:800;font-size:16px;line-height:1.2">${esc(e.pessoa)}</div><div class="tiny mut">${esc(e.tipo)}${e.cliente && norm(e.cliente.nome) !== norm(e.pessoa) ? ' · cliente: ' + esc(e.cliente.nome) : ''}</div>
+      <span class="tag ${e.dias <= 7 ? 'warn' : ''}">${quando}</span></div></div>
+    ${p ? `<div class="small" style="margin-top:8px;background:var(--creme);border-radius:12px;padding:7px 9px">🧁 Último pedido (${fmtD(p.data_entrega)}): ${esc(itensDe(p).slice(0, 2).map(i => i.tipo_doce + (i.sabor ? ' ' + i.sabor : '')).join(', '))} · ${brl0(totalP(p))}</div>` : ''}
+    ${e.obs ? `<div class="tiny mut" style="margin-top:6px">${esc(e.obs)}</div>` : ''}
+    ${e.contato ? `<div class="tag" style="margin-top:6px">✅ ${esc(e.contato.acao)} em ${fmtD(e.contato.em)}</div>` : ''}
+    <div class="acts"><button onclick="waEvento('${k}','parabens')">${ic('wa')} Parabéns</button><button onclick="waEvento('${k}','oferta')">${ic('wa')} Oferecer</button></div>
+    <div class="acts" style="margin-top:6px"><button onclick="openContato('${k}')">${ic('check')} Contato</button>${e.virtual ? `<button onclick="openClienteForm('${e.cliente.id}')">${ic('edit')} Editar</button>` : `<button onclick="openData('${k}')">${ic('edit')} Editar</button><button class="d" onclick="delData('${k}')" aria-label="Excluir">${ic('trash')}</button>`}</div>
+  </div>`;
+}
+function waEvento(k, tipo) {
+  const e = eventoPorKey(k); if (!e) return; const c = e.cliente || {}; const loja = P().nome_loja;
+  const proprio = c.nome && norm(c.nome) === norm(e.pessoa);
+  const p = pedidoRef(e);
+  let msg;
+  if (tipo === 'parabens') msg = `Oi, ${firstName(c.nome || e.pessoa)}! 💜\nPassando para desejar um feliz aniversário ${proprio ? 'pra você' : 'para ' + e.pessoa}! Que o dia seja doce e cheio de alegria. 🎂🎉\n\nCom carinho,\n${loja}`;
+  else msg = `Oi, ${firstName(c.nome || e.pessoa)}! Tudo bem? 💜\nVi aqui que o aniversário ${proprio ? 'seu' : 'de ' + e.pessoa} está chegando (${fmtD(e.prox).slice(0, 5)})! 🎂${p ? `\nNo último pedido fizemos ${itensDe(p).slice(0, 2).map(i => i.tipo_doce + (i.sabor ? ' de ' + i.sabor : '')).join(' e ')}.` : ''}\nQue tal já garantir a encomenda deste ano? Ainda tenho datas disponíveis. 😊\n\n${loja}`;
+  if (!digits(c.telefone)) toast('Cliente sem telefone: escolha o contato no WhatsApp', 3500);
+  abrirNota(digits(c.telefone) ? waLink(c.telefone, msg) : `https://wa.me/?text=${encodeURIComponent(msg)}`);
+}
+function openContato(k) {
+  const e = eventoPorKey(k); if (!e) return;
+  const b = openSheet('Registrar contato', `<p class="small mut" style="margin-top:0">${esc(e.pessoa)} · ${fmtD(e.prox)}</p>
+    <div class="opts">${['Parabéns enviado', 'Oferta enviada', 'Fez pedido', 'Não quis desta vez'].map(a => `<button onclick="salvarContato('${esc(k)}','${a}')">${a}</button>`).join('')}</div>
+    ${e.historico.length ? `<div class="h3">Histórico</div><div class="card">${e.historico.slice().reverse().map(h => `<div class="li"><div class="ico">✅</div><div class="grow"><b>${esc(h.acao)}</b><div class="tiny mut">${fmtD(h.em)}</div></div></div>`).join('')}</div>` : ''}`);
+}
+async function salvarContato(k, acao) {
+  const e = eventoPorKey(k); if (!e) return;
+  const reg = { ano: e.ano, acao, em: today() };
+  await guard(async () => {
+    if (e.virtual) await DB.insert('datas', { cliente_id: e.cliente.id, pessoa: e.pessoa, tipo: 'Aniversário', data: e.data, contatos: [reg] });
+    else { const d = S.datas.find(x => x.id === e.id); await DB.update('datas', e.id, { contatos: [...(d.contatos || []), reg] }); }
+  }, '✅ Contato registrado');
+  closeSheet(); render();
+}
+function openData(k, clienteId) {
+  const d = k ? S.datas.find(x => x.id === k) : { cliente_id: clienteId || null, pessoa: '', tipo: 'Aniversário', data: '', observacoes: '' };
+  window._Da = { ...d };
+  openSheet(k ? 'Editar data' : 'Nova data especial', `
+    <div class="f"><label>Cliente</label><select class="in" onchange="_Da.cliente_id=this.value||null"><option value="">— sem cliente —</option>${[...S.clientes].sort((a, b) => a.nome.localeCompare(b.nome)).map(c => `<option value="${c.id}" ${c.id === d.cliente_id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></div>
+    <div class="f"><label>Quem comemora</label><input class="in" placeholder="Ex.: Alice (filha da Juliana)" value="${esc(d.pessoa)}" oninput="_Da.pessoa=this.value"></div>
+    <div class="g2"><div class="f"><label>Data</label><input type="date" class="in" value="${d.data || ''}" onchange="_Da.data=this.value"></div>
+      <div class="f"><label>Tipo</label><select class="in" onchange="_Da.tipo=this.value">${['Aniversário', 'Casamento', 'Bodas', 'Batizado', 'Outro'].map(t => opt(t, d.tipo)).join('')}</select></div></div>
+    <div class="f"><label>Observações</label><textarea class="in" placeholder="Ex.: gosta de tema de princesas" oninput="_Da.observacoes=this.value">${esc(d.observacoes || '')}</textarea></div>
+    <button class="btn pri full" style="min-height:54px" onclick="salvarData()">${ic('check')} Salvar</button>`);
+}
+async function salvarData() {
+  const d = window._Da; if (!(d.pessoa || '').trim() || !d.data) return toast('Informe quem comemora e a data');
+  const row = { cliente_id: d.cliente_id || null, pessoa: d.pessoa.trim(), tipo: d.tipo || 'Aniversário', data: d.data, observacoes: d.observacoes || null };
+  await guard(() => d.id ? DB.update('datas', d.id, row) : DB.insert('datas', row), '🎂 Data salva'); closeSheet(); render();
+}
+async function delData(k) { if (!await confirmBox('Excluir esta data especial?', 'Excluir')) return; await guard(() => DB.remove('datas', [k]), 'Data excluída'); render(); }
 </script>
 <script>
 /* ---------------- RELATÓRIOS / INTELIGÊNCIA ---------------- */
