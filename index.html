@@ -1402,7 +1402,8 @@ async function iniciarDemo() {
   MODE = 'demo'; USER = null; LS.setItem('sc_mode', 'demo');
   S = { ...S, ...(await LocalAPI.loadAll()) };
   abrirApp();
-  if (!S.tipos_doce.length || !S.pedidos.length) await carregarExemplos();
+  if (!S.tipos_doce.length) await seedCatalogo();
+  if (!LS.getItem('sc_demo_seeded') && !S.pedidos.length) { LS.setItem('sc_demo_seeded', '1'); await carregarExemplos(); }
 }
 function abrirApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); if (MODE === 'cloud') LS.removeItem('sc_mode'); render(); }
 async function recarregar() { await guard(async () => { S = { ...S, ...(await API().loadAll()) }; }, '🔄 Dados atualizados'); render(); }
