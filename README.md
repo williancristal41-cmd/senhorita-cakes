@@ -6,4 +6,4 @@ App web (um único `index.html`) para controle de pedidos, agenda, produção, c
 - **Banco:** `supabase.sql` (tabelas, regras RLS por negócio, convites de equipe). Tabelas com prefixo `sc_` no projeto Supabase compartilhado (wilfit).
 - **Publicação:** GitHub Pages servindo a branch `main`.
 
-Para testar sem conta, use o botão "Testar sem login" na tela de entrada (dados ficam só no aparelho).
+Login com e-mail e senha; a primeira pessoa vira dona e convida as demais.

@@ -479,7 +479,7 @@ function go(v) { VIEW = v; render(); window.scrollTo(0, 0); }
 function render() {
   renderNav();
   const p = P(); $('#brandName').textContent = p.nome_loja || 'Senhorita Cakes';
-  $('#brandSub').innerHTML = MODE === 'demo' ? '<span class="badge-demo">MODO DEMONSTRAÇÃO</span>' : 'Pedidos &amp; Doces';
+  $('#brandSub').innerHTML = 'Pedidos &amp; Doces';
   const V = { hoje: vHoje, agenda: vAgenda, pedidos: vPedidos, clientes: vClientes, financeiro: vFinanceiro, relatorios: vRelatorios, config: vConfig, producao: vProducao, compras: vCompras };
   $('#view').innerHTML = (V[VIEW] || vHoje)();
   if (VIEW === 'pedidos' && UI.pedMode === 'quadro') bindKanban();
@@ -1211,7 +1211,7 @@ function vConfig() {
       <button class="btn del full" onclick="apagarExemplos()">${ic('trash')} Apagar exemplos</button></div>` : ''}
 
     <div class="h3">Conta</div>
-    <div class="card"><div class="small">${MODE === 'cloud' ? `Conectado como <b>${esc(USER && USER.email)}</b> · dados na nuvem (Supabase)` : '<b>Modo demonstração</b>: os dados ficam só neste aparelho. Entre com e-mail para usar na nuvem.'}</div>
+    <div class="card"><div class="small">${MODE === 'cloud' ? `Conectado como <b>${esc(USER && USER.email)}</b> · dados na nuvem (Supabase)` : 'Sem login: os dados ficam só neste aparelho.'}</div>
       <div class="btns" style="margin-bottom:0"><button class="btn ghost" onclick="recarregar()">${ic('refresh')} Atualizar dados</button><button class="btn ghost" onclick="sair()">${ic('out')} ${MODE === 'cloud' ? 'Sair' : 'Ir para o login'}</button></div></div>
     <p class="tiny mut center" style="margin-top:20px">Senhorita Cakes · gestão de pedidos v1.0</p>`;
 }
@@ -1381,9 +1381,8 @@ function showLogin(msg) {
     <button class="btn pri full" style="min-height:54px" id="lBtn" onclick="entrar()">Entrar</button>
     <button class="btn ghost full" style="margin-top:10px" onclick="criarConta()">Criar conta</button>
     <div class="center" style="margin-top:10px"><button class="lnk" onclick="esqueci()">Esqueci minha senha</button></div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">` : '<div class="alert warn">Não foi possível carregar a conexão com a nuvem. Verifique a internet.</div>'}
-    <button class="btn ouro full" onclick="iniciarDemo()">✨ Testar sem login (demonstração)</button>
-    <p class="tiny mut center">Na demonstração os dados ficam só neste aparelho.</p></div>`;
+    ` : '<div class="alert warn">Não foi possível carregar a conexão com a nuvem. Verifique a internet.</div>'}
+    ${sb ? '' : `<button class="btn ouro full" onclick="iniciarDemo()">Abrir sem login</button><p class="tiny mut center">Sem conexão, os dados ficam só neste aparelho.</p>`}</div>`;
 }
 async function entrar() {
   const email = $('#lEmail').value.trim(), password = $('#lPass').value; if (!email || !password) return toast('Preencha e-mail e senha');
