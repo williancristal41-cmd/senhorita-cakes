@@ -261,8 +261,9 @@ textarea.in{min-height:84px;resize:vertical}
    Para trocar de banco, altere as duas linhas abaixo.
    ===================================================================== */
 const CONFIG = {
-  SUPABASE_URL: 'https://lpqaqqgsafwtvcqxksrc.supabase.co',
-  SUPABASE_KEY: 'sb_publishable_vPTc0-jBARQnbESfkOigyw_bq6rqkS6'
+  SUPABASE_URL: 'https://hvbtrknxhxtulnlcymoh.supabase.co',
+  SUPABASE_KEY: 'sb_publishable__j3v0LqHbwbxzH9esvs1wA_S5bstcT9',
+  PREFIXO: 'sc_'   // tabelas deste app no banco compartilhado
 };
 
 /* armazenamento local seguro (alguns navegadores bloqueiam localStorage) */
@@ -367,7 +368,7 @@ const CloudAPI = {
   async fetchAll(t) {
     let all = [], from = 0;
     while (true) {
-      const { data, error } = await sb.from(t).select('*').range(from, from + 999);
+      const { data, error } = await sb.from(TB(t)).select('*').range(from, from + 999);
       if (error) throw error;
       all = all.concat(data); if (data.length < 1000) break; from += 1000;
     }
@@ -376,27 +377,28 @@ const CloudAPI = {
   async loadAll() {
     const out = {};
     await Promise.all(TABLES.map(async t => { out[t] = await this.fetchAll(t); }));
-    const pr = await sb.from('parametros').select('*').maybeSingle();
+    const pr = await sb.from(TB('parametros')).select('*').maybeSingle();
     if (pr.error) throw pr.error;
     out.parametros = pr.data || {};
-    const m = await sb.from('membros').select('*'); out.membros = m.data || [];
-    const c = await sb.from('convites').select('*'); out.convites = c.data || [];
+    const m = await sb.from(TB('membros')).select('*'); out.membros = m.data || [];
+    const c = await sb.from(TB('convites')).select('*'); out.convites = c.data || [];
     return out;
   },
   async insert(t, rows) {
     const out = [];
     for (let i = 0; i < rows.length; i += 500) {
-      const { data, error } = await sb.from(t).insert(rows.slice(i, i + 500)).select();
+      const { data, error } = await sb.from(TB(t)).insert(rows.slice(i, i + 500)).select();
       if (error) throw error; out.push(...data);
     }
     return out;
   },
-  async update(t, id, patch) { const { data, error } = await sb.from(t).update(patch).eq('id', id).select().single(); if (error) throw error; return data; },
-  async remove(t, ids) { for (let i = 0; i < ids.length; i += 200) { const { error } = await sb.from(t).delete().in('id', ids.slice(i, i + 200)); if (error) throw error; } },
-  async saveParams(p) { const { data, error } = await sb.from('parametros').upsert({ negocio_id: NEG, ...p, atualizado_em: new Date().toISOString() }).select().single(); if (error) throw error; return data; },
-  async addConvite(email) { const { data, error } = await sb.from('convites').insert({ email }).select().single(); if (error) throw error; return data; },
-  async delConvite(email) { const { error } = await sb.from('convites').delete().eq('email', email); if (error) throw error; }
+  async update(t, id, patch) { const { data, error } = await sb.from(TB(t)).update(patch).eq('id', id).select().single(); if (error) throw error; return data; },
+  async remove(t, ids) { for (let i = 0; i < ids.length; i += 200) { const { error } = await sb.from(TB(t)).delete().in('id', ids.slice(i, i + 200)); if (error) throw error; } },
+  async saveParams(p) { const { data, error } = await sb.from(TB('parametros')).upsert({ negocio_id: NEG, ...p, atualizado_em: new Date().toISOString() }).select().single(); if (error) throw error; return data; },
+  async addConvite(email) { const { data, error } = await sb.from(TB('convites')).insert({ email }).select().single(); if (error) throw error; return data; },
+  async delConvite(email) { const { error } = await sb.from(TB('convites')).delete().eq('email', email); if (error) throw error; }
 };
+const TB = t => CONFIG.PREFIXO + t;
 const API = () => MODE === 'cloud' ? CloudAPI : LocalAPI;
 
 /* operações que também atualizam o estado em memória */
@@ -1407,11 +1409,11 @@ async function iniciarCloud() {
   MODE = 'cloud';
   try {
     const { data: { user } } = await sb.auth.getUser(); USER = user;
-    const r = await sb.rpc('entrar_no_negocio'); if (r.error) throw r.error; NEG = r.data;
+    const r = await sb.rpc(CONFIG.PREFIXO + 'entrar_no_negocio'); if (r.error) throw r.error; NEG = r.data;
     S = { ...S, ...(await CloudAPI.loadAll()) };
     if (!S.tipos_doce.length) await seedCatalogo();
     abrirApp();
-  } catch (e) { console.error(e); showLogin('Não foi possível carregar seus dados: ' + esc(e.message || e)); }
+  } catch (e) { console.error(e); if (/sem_acesso/.test(e.message || '')) { await sb.auth.signOut(); return showLogin('🔒 Este e-mail ainda não tem acesso à confeitaria. Peça para quem já usa o app te convidar em Configurações › Equipe, depois entre de novo.'); } showLogin('Não foi possível carregar seus dados: ' + esc(e.message || e)); }
 }
 async function iniciarDemo() {
   MODE = 'demo'; USER = null; LS.setItem('sc_mode', 'demo');
