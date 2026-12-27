@@ -183,7 +183,7 @@ create table if not exists public.despesas (
   id uuid primary key default gen_random_uuid(),
   negocio_id uuid not null default public.meu_negocio() references public.negocios(id) on delete cascade,
   data date not null default current_date,
-  categoria text not null default 'Ingredientes' check (categoria in ('Ingredientes','Embalagens','Gás','Transporte','Outros')),
+  categoria text not null default 'Ingredientes' check (categoria in ('Ingredientes','Embalagens','Gás','Energia/Água','Transporte','Equipamentos','Marketing','Outros')),
   descricao text,
   valor numeric(12,2) not null check (valor >= 0),
   exemplo boolean not null default false,
@@ -250,3 +250,8 @@ grant execute on function public.meu_negocio() to authenticated;
 -- Para apagar manualmente:
 --   delete from public.pedidos  where exemplo; delete from public.clientes where exemplo;
 --   delete from public.despesas where exemplo;
+
+-- v1.1: novas categorias de despesa (para bancos criados antes)
+alter table public.despesas drop constraint if exists despesas_categoria_check;
+alter table public.despesas add constraint despesas_categoria_check
+  check (categoria in ('Ingredientes','Embalagens','Gás','Energia/Água','Transporte','Equipamentos','Marketing','Outros'));
