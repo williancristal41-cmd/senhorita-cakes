@@ -319,3 +319,9 @@ create policy "sc_produtos_enviar" on storage.objects for insert to authenticate
 drop policy if exists "sc_produtos_apagar" on storage.objects;
 create policy "sc_produtos_apagar" on storage.objects for delete to authenticated
   using (bucket_id = 'sc-produtos' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
+
+-- ---------- v1.5: página do orçamento para o cliente (link exclusivo) ----------
+alter table public.sc_pedidos add column if not exists link_token uuid unique;
+-- a função completa sc_orcamento_publico(p_token uuid) está aplicada no banco (migration sc_orcamento_publico):
+-- security definer, devolve só loja, 1º nome do cliente, dados do pedido e itens com foto; nada se o token não bater.
+grant execute on function public.sc_orcamento_publico(uuid) to anon, authenticated;

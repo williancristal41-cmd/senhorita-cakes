@@ -252,6 +252,12 @@ textarea.in{min-height:84px;resize:vertical}
 .lnk{color:var(--roxo-d);font-weight:800;text-decoration:underline;background:none;padding:6px}
 .badge-demo{background:var(--ouro2);color:#8A6420;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
 #printArea{display:none}
+.pubwrap{min-height:100vh;background:radial-gradient(circle at 15% 0%,#E6DCFB,transparent 50%),radial-gradient(circle at 100% 100%,#FDE2EC,transparent 45%),var(--bg)}
+.pub{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 40px}
+.pubhead{display:flex;align-items:center;gap:12px}
+.pubhead .lg{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,var(--lil),var(--rosa));display:grid;place-items:center;font-size:28px;box-shadow:var(--sh)}
+.pubhead h1{font-family:'Playfair Display',serif;font-style:italic;color:var(--roxo-d);margin:0;font-size:26px}
+.pubhead .sub{color:var(--ouro);font-weight:800;letter-spacing:.12em;font-size:12px;text-transform:uppercase}
 @media print{
   body *{visibility:hidden}
   #printArea,#printArea *{visibility:visible}
@@ -835,6 +841,7 @@ function openPedido(id) {
     </div>
     <b>Mudar status</b>
     <div class="opts" style="margin:8px 0 14px">${STATUS.map(s => `<button class="${p.status === s ? 'on' : ''}" onclick="setStatus('${p.id}','${s}')">${ST_ICO[s]} ${s}</button>`).join('')}</div>
+    <button class="btn pri full" style="min-height:54px;margin-bottom:10px" onclick="compartilharOrcamento('${p.id}')">🔗 Compartilhar ${p.status === 'Orçamento' ? 'orçamento' : 'resumo'} com o cliente</button>
     <div class="btns">
       <button class="btn wa" onclick="waMsg('${p.id}','confirmacao')">${ic('wa')} Confirmação</button>
       <button class="btn wa" onclick="waMsg('${p.id}','pagamento')">${ic('wa')} Lembrar pagamento</button>
@@ -1424,6 +1431,96 @@ async function delProduto(id) {
 }
 </script>
 <script>
+/* ---------------- ORÇAMENTO COMPARTILHÁVEL (página para o cliente) ---------------- */
+function dadosOrcamento(p) {
+  const c = cliDe(p) || {}; const pr = P();
+  return {
+    loja: { nome: pr.nome_loja, whatsapp: pr.whatsapp_loja, pix: pr.chave_pix },
+    pedido: { ...p }, cliente: { nome: firstName(c.nome) },
+    itens: itensDe(p).map(i => { const t = S.tipos_doce.find(x => x.nome === i.tipo_doce) || {}; return { ...i, foto: (t.fotos || [])[0] || t.foto_url || null, descricao: t.descricao || null }; })
+  };
+}
+function htmlOrcamento(o, preview) {
+  const p = o.pedido; const its = o.itens || [];
+  const sub = sum(its, i => num(i.quantidade) * num(i.valor_unit));
+  const tot = Math.max(0, sub - num(p.desconto) + num(p.taxa_entrega));
+  const pago = p.status_pagamento === 'Pago' ? tot : Math.min(num(p.valor_pago), tot);
+  const rest = Math.max(0, tot - pago);
+  const orc = p.status === 'Orçamento';
+  const quando = `${DOW[parseD(p.data_entrega).getDay()]}, ${fmtD(p.data_entrega)}${p.hora_entrega ? ' às ' + fmtH(p.hora_entrega) : ''}`;
+  const msgAprovar = `Olá! 💜 Vi o ${orc ? 'orçamento' : 'pedido'} para ${fmtD(p.data_entrega)} (total ${brl(tot)}) e ${orc ? 'quero aprovar!' : 'está tudo certo!'}`;
+  const wa = o.loja.whatsapp ? waLink(o.loja.whatsapp, msgAprovar) : '';
+  return `<div class="pub">
+    ${preview ? `<div class="alert info" style="margin:0 0 12px">👀 Pré-visualização: é assim que o cliente vai ver. <button class="lnk" onclick="closePub()">Voltar ao app</button></div>` : ''}
+    <div class="pubhead"><div class="lg">🧁</div><div><h1>${esc(o.loja.nome || 'Senhorita Cakes')}</h1><div class="sub">${orc ? 'Orçamento' : 'Resumo do pedido'}</div></div></div>
+    <div class="hero" style="margin-top:14px"><div class="deco">🎂</div><h2>${o.cliente.nome ? 'Olá, ' + esc(o.cliente.nome) + '!' : 'Olá!'} 💜</h2>
+      <p>${orc ? 'Preparamos este orçamento com tudo o que combinamos.' : 'Aqui está tudo o que combinamos para o seu pedido.'}</p>
+      <div class="stats"><div class="st"><b>${fmtD(p.data_entrega).slice(0, 5)}</b>${p.tipo_entrega === 'Entrega' ? 'entrega' : 'retirada'}${p.hora_entrega ? ' · ' + fmtH(p.hora_entrega) : ''}</div><div class="st"><b>${brl0(tot)}</b>total</div></div></div>
+    <div class="h3">Itens escolhidos</div>
+    <div class="masonry">${its.map(i => `<div class="card prd">${i.foto ? `<img class="ph" src="${esc(i.foto)}" alt="${esc(i.tipo_doce)}">` : '<div class="noph">🧁</div>'}
+      <div class="bd"><div class="nm">${esc(i.tipo_doce)}</div>
+        ${[i.sabor && '🍰 Sabor: ' + i.sabor, i.recheio && '🍯 Recheio: ' + i.recheio, i.tamanho && '📏 ' + i.tamanho].filter(Boolean).map(x => `<div class="small" style="margin-top:3px">${esc(x)}</div>`).join('')}
+        ${i.descricao ? `<div class="tiny mut" style="margin-top:6px">${esc(i.descricao)}</div>` : ''}
+        <div class="pr">${fmtN(i.quantidade)} × ${brl(i.valor_unit)} = ${brl(num(i.quantidade) * num(i.valor_unit))}</div></div></div>`).join('')}</div>
+    ${p.tema || p.decoracao || p.texto_bolo ? `<div class="h3">Decoração</div><div class="card">
+      ${p.tema ? `<div class="kv"><span>Tema</span><span>${esc(p.tema)}</span></div>` : ''}${p.decoracao ? `<div class="kv"><span>Decoração</span><span>${esc(p.decoracao)}</span></div>` : ''}${p.texto_bolo ? `<div class="kv"><span>Texto no bolo</span><span>“${esc(p.texto_bolo)}”</span></div>` : ''}</div>` : ''}
+    ${p.observacoes ? `<div class="h3">Combinados</div><div class="card" style="background:var(--creme);border-left:5px solid var(--ouro)">⭐ ${esc(p.observacoes)}</div>` : ''}
+    <div class="h3">${p.tipo_entrega === 'Entrega' ? '🛵 Entrega' : '🛍️ Retirada'}</div>
+    <div class="card"><div class="kv"><span>Quando</span><span>${quando}</span></div>${p.tipo_entrega === 'Entrega' && p.endereco_entrega ? `<div class="kv"><span>Endereço</span><span>${esc(p.endereco_entrega)}</span></div>` : ''}</div>
+    <div class="h3">Valores</div>
+    <div class="sumbox" style="margin-top:0"><div class="r"><span>Itens</span><span>${brl(sub)}</span></div>
+      ${num(p.desconto) ? `<div class="r"><span>Desconto</span><span>− ${brl(p.desconto)}</span></div>` : ''}${num(p.taxa_entrega) ? `<div class="r"><span>Taxa de entrega</span><span>${brl(p.taxa_entrega)}</span></div>` : ''}
+      <div class="r big"><span>Total</span><span>${brl(tot)}</span></div>
+      ${pago > 0 ? `<div class="r"><span>Já pago</span><span>${brl(pago)}</span></div><div class="r big"><span>Restante</span><span>${brl(rest)}</span></div>` : ''}
+      ${p.forma_pagamento ? `<div class="r"><span>Pagamento</span><span>${esc(p.forma_pagamento)}</span></div>` : ''}</div>
+    ${o.loja.pix && rest > 0 ? `<div class="card" style="margin-bottom:12px"><b>Chave Pix</b><div class="row" style="margin-top:6px"><code class="grow" style="font-size:15px;word-break:break-all">${esc(o.loja.pix)}</code><button class="btn sm" onclick="copiarTexto('${esc(o.loja.pix)}')">Copiar</button></div></div>` : ''}
+    ${wa ? `<a class="btn wa full" style="min-height:56px;font-size:17px" href="${esc(wa)}" target="_blank" rel="noopener">${ic('wa')} ${orc ? 'Aprovar orçamento pelo WhatsApp' : 'Confirmar pelo WhatsApp'}</a>` : ''}
+    <p class="tiny mut center" style="margin-top:18px">${orc ? 'Valores e datas sujeitos à confirmação da agenda.' : ''} Feito com carinho por ${esc(o.loja.nome || 'Senhorita Cakes')} 💜</p>
+  </div>`;
+}
+async function paginaOrcamento(tok) {
+  const L = $('#login'); L.className = 'pubwrap'; L.classList.remove('hidden'); $('#app').classList.add('hidden');
+  L.innerHTML = '<div class="pub">' + emptyBox('🧁', 'Carregando seu orçamento…') + '</div>';
+  try {
+    if (!sb) throw new Error('sem conexão');
+    const { data, error } = await sb.rpc(CONFIG.PREFIXO + 'orcamento_publico', { p_token: tok });
+    if (error) throw error;
+    if (!data) { L.innerHTML = '<div class="pub">' + emptyBox('🔍', 'Este link não está mais disponível. Fale com a confeitaria.') + '</div>'; return; }
+    document.title = (data.loja.nome || 'Senhorita Cakes') + ' · Orçamento';
+    L.innerHTML = htmlOrcamento(data, false);
+  } catch (e) { console.error(e); L.innerHTML = '<div class="pub">' + emptyBox('📶', 'Não foi possível abrir o orçamento. Verifique a internet e tente de novo.') + '</div>'; }
+}
+function verOrcamento(id) {
+  const p = S.pedidos.find(x => x.id === id); if (!p) return; closeSheet(true);
+  const L = $('#login'); L.className = 'pubwrap'; L.classList.remove('hidden'); $('#app').classList.add('hidden');
+  L.innerHTML = htmlOrcamento(dadosOrcamento(p), true); window.scrollTo(0, 0);
+}
+function closePub() { const L = $('#login'); L.classList.add('hidden'); L.className = 'login hidden'; $('#app').classList.remove('hidden'); render(); }
+function copiarTexto(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Copiado!'), () => toast(t, 6000)); }
+async function compartilharOrcamento(id) {
+  const p = S.pedidos.find(x => x.id === id); if (!p) return;
+  if (MODE !== 'cloud') { toast('Entre com sua conta para gerar o link do orçamento', 4000); return verOrcamento(id); }
+  let tok = p.link_token;
+  if (!tok) { tok = uid(); await guard(() => DB.update('pedidos', id, { link_token: tok })); }
+  const url = location.href.split('#')[0].split('?')[0] + '?orcamento=' + tok;
+  const c = cliDe(p) || {};
+  const msg = `Olá, ${firstName(c.nome)}! 💜 Aqui está ${p.status === 'Orçamento' ? 'o seu orçamento' : 'o resumo do seu pedido'} da ${P().nome_loja}, com fotos e todos os detalhes que combinamos:\n${url}`;
+  openSheet('Compartilhar orçamento', `<p class="small" style="margin-top:0">Link exclusivo deste ${p.status === 'Orçamento' ? 'orçamento' : 'pedido'}. Ele sempre mostra a versão mais atual: se você editar o pedido, o cliente vê a mudança.</p>
+    <div class="card" style="margin-bottom:12px;word-break:break-all;font-size:13px">${esc(url)}</div>
+    <div class="btns">
+      ${digits(c.telefone) ? `<a class="btn wa" href="${esc(waLink(c.telefone, msg))}" target="_blank" rel="noopener">${ic('wa')} Enviar no WhatsApp</a>` : `<a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ic('wa')} WhatsApp</a>`}
+      <button class="btn" onclick="copiarTexto('${esc(url)}')">${ic('copy')} Copiar link</button>
+      ${navigator.share ? `<button class="btn ouro" onclick="navigator.share({title:'Orçamento',text:${esc(JSON.stringify(msg.split('\n')[0]))},url:'${esc(url)}'}).catch(()=>{})">Compartilhar…</button>` : ''}
+      <button class="btn ghost" onclick="verOrcamento('${id}')">👀 Ver como o cliente</button>
+    </div>
+    <button class="btn del full" onclick="desativarLink('${id}')">Desativar este link</button>`);
+}
+async function desativarLink(id) {
+  if (!await confirmBox('Desativar o link? Quem tiver o link antigo não conseguirá mais abrir.', 'Desativar')) return;
+  await guard(() => DB.update('pedidos', id, { link_token: null }), 'Link desativado'); closeSheet(true); render();
+}
+</script>
+<script>
 /* ---------------- RELATÓRIOS / INTELIGÊNCIA ---------------- */
 function periodo(per) {
   const td = today();
@@ -1498,6 +1595,7 @@ function vConfig() {
         <div class="f"><label>Limite de pedidos por dia</label><input class="in" id="pLim" inputmode="numeric" value="${num(p.limite_pedidos_dia)}"></div></div>
       <div class="g2"><div class="f"><label>Antecedência mínima (dias)</label><input class="in" id="pAnt" inputmode="numeric" value="${num(p.antecedencia_min_dias)}"></div>
         <div class="f"><label>Chave Pix (vai no lembrete)</label><input class="in" id="pPix" value="${esc(p.chave_pix || '')}"></div></div>
+      <div class="f"><label>WhatsApp da confeitaria (para o cliente aprovar o orçamento)</label><input class="in" id="pWa" inputmode="tel" placeholder="(11) 91234-5678" value="${esc(p.whatsapp_loja || '')}"></div>
       <button class="btn pri full" onclick="salvarParams()">${ic('check')} Salvar parâmetros</button></div>
 
     <div class="h3">Produtos</div>
@@ -1525,7 +1623,7 @@ function vConfig() {
     <p class="tiny mut center" style="margin-top:20px">Senhorita Cakes · gestão de pedidos v1.0</p>`;
 }
 async function salvarParams() {
-  const p = { nome_loja: $('#pNome').value.trim() || 'Senhorita Cakes', meta_mensal: num($('#pMeta').value), limite_pedidos_dia: Math.max(1, Math.round(num($('#pLim').value))), antecedencia_min_dias: Math.max(0, Math.round(num($('#pAnt').value))), chave_pix: $('#pPix').value.trim() || null };
+  const p = { nome_loja: $('#pNome').value.trim() || 'Senhorita Cakes', meta_mensal: num($('#pMeta').value), limite_pedidos_dia: Math.max(1, Math.round(num($('#pLim').value))), antecedencia_min_dias: Math.max(0, Math.round(num($('#pAnt').value))), chave_pix: $('#pPix').value.trim() || null, whatsapp_loja: $('#pWa').value.trim() || null };
   await guard(() => DB.saveParams(p), '⚙️ Parâmetros salvos'); render();
 }
 function openSabor(id, cat) {
@@ -1742,6 +1840,8 @@ function setupPWA() {
 async function init() {
   setupPWA();
   try { if (window.supabase && CONFIG.SUPABASE_URL) sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); } catch (e) { console.error(e); }
+  const tok = new URLSearchParams(location.search).get('orcamento');
+  if (tok) return paginaOrcamento(tok);
   if (!CONFIG.SUPABASE_URL || LS.getItem('sc_mode') === 'demo') return iniciarDemo();
   if (sb) {
     sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(novaSenha, 600); });
