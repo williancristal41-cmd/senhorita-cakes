@@ -322,6 +322,29 @@ create policy "sc_produtos_apagar" on storage.objects for delete to authenticate
 
 -- ---------- v1.5: página do orçamento para o cliente (link exclusivo) ----------
 alter table public.sc_pedidos add column if not exists link_token uuid unique;
--- a função completa sc_orcamento_publico(p_token uuid) está aplicada no banco (migration sc_orcamento_publico):
--- security definer, devolve só loja, 1º nome do cliente, dados do pedido e itens com foto; nada se o token não bater.
+-- devolve só loja, 1º nome do cliente, dados do pedido e itens com foto; nada se o token não bater
+create or replace function public.sc_orcamento_publico(p_token uuid)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'loja', jsonb_build_object('nome', coalesce(pr.nome_loja, 'Senhorita Cakes'), 'whatsapp', pr.whatsapp_loja, 'pix', pr.chave_pix),
+    'pedido', jsonb_build_object(
+      'data_entrega', p.data_entrega, 'hora_entrega', p.hora_entrega, 'tipo_entrega', p.tipo_entrega,
+      'endereco_entrega', p.endereco_entrega, 'decoracao', p.decoracao, 'tema', p.tema, 'texto_bolo', p.texto_bolo,
+      'observacoes', p.observacoes, 'desconto', p.desconto, 'taxa_entrega', p.taxa_entrega, 'valor_pago', p.valor_pago,
+      'forma_pagamento', p.forma_pagamento, 'status_pagamento', p.status_pagamento, 'status', p.status, 'criado_em', p.criado_em),
+    'cliente', jsonb_build_object('nome', split_part(coalesce(c.nome, ''), ' ', 1)),
+    'itens', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'tipo_doce', i.tipo_doce, 'sabor', i.sabor, 'recheio', i.recheio, 'tamanho', i.tamanho,
+        'quantidade', i.quantidade, 'valor_unit', i.valor_unit,
+        'foto', coalesce(t.fotos->>0, t.foto_url), 'descricao', t.descricao) order by i.criado_em)
+      from public.sc_itens_pedido i
+      left join public.sc_tipos_doce t on t.negocio_id = i.negocio_id and t.nome = i.tipo_doce
+      where i.pedido_id = p.id), '[]'::jsonb)
+  )
+  from public.sc_pedidos p
+  left join public.sc_clientes c on c.id = p.cliente_id
+  left join public.sc_parametros pr on pr.negocio_id = p.negocio_id
+  where p.link_token = p_token and p_token is not null and p.status <> 'Cancelado'
+$$;
 grant execute on function public.sc_orcamento_publico(uuid) to anon, authenticated;
