@@ -107,6 +107,17 @@ main{max-width:1180px;margin:0 auto;padding:6px 14px calc(var(--nav) + 90px + va
 .pc .tot{font-size:17px;font-weight:800}
 .band.s-orc{background:#D9D5E3}.band.s-con{background:var(--lil)}.band.s-pro{background:var(--ouro)}.band.s-pron{background:var(--rosa)}.band.s-ent{background:#7FCFA8}.band.s-can{background:#D5D5D5}
 .alertflag{position:absolute;top:14px;right:10px}
+/* ações rápidas nos cards */
+.acts{display:flex;gap:6px;margin-top:10px}
+.acts button{flex:1;min-height:38px;border-radius:12px;background:var(--lil3);color:var(--roxo-d);font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.acts button svg{width:16px;height:16px}
+.acts button.d{background:var(--bad2);color:var(--bad)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+.thumb{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--lil3);display:grid;place-items:center;font-size:30px;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.95);color:var(--bad);font-weight:800}
+.f label.upbtn,.upbtn{display:flex;margin:0;font-size:15px;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;border:2px dashed var(--lil);color:var(--roxo-d);font-weight:800;background:#fff;cursor:pointer}
+.upbtn svg{width:22px;height:22px}
 /* client card */
 .cc .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;margin-bottom:8px}
 .cc .nm{font-weight:800;font-size:16px;line-height:1.2}
@@ -362,7 +373,9 @@ const LocalAPI = {
   async update(t, id, patch) { const d = this.db(); const r = d[t].find(x => x.id === id); if (r) Object.assign(r, patch); this.save(d); return r; },
   async remove(t, ids) { const d = this.db(); d[t] = d[t].filter(x => !ids.includes(x.id)); this.save(d); },
   async saveParams(p) { const d = this.db(); d.parametros = { ...d.parametros, ...p }; this.save(d); return d.parametros; },
-  async addConvite(email) { return { email }; }, async delConvite() {}
+  async addConvite(email) { return { email }; }, async delConvite() {},
+  async uploadNota(blob, nome, tipo) { const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); return { data, nome, tipo }; },
+  async removeNotas() {}, async urlsNotas(list) { return list.map(a => a.data); }
 };
 const CloudAPI = {
   async fetchAll(t) {
@@ -396,7 +409,18 @@ const CloudAPI = {
   async remove(t, ids) { for (let i = 0; i < ids.length; i += 200) { const { error } = await sb.from(TB(t)).delete().in('id', ids.slice(i, i + 200)); if (error) throw error; } },
   async saveParams(p) { const { data, error } = await sb.from(TB('parametros')).upsert({ negocio_id: NEG, ...p, atualizado_em: new Date().toISOString() }).select().single(); if (error) throw error; return data; },
   async addConvite(email) { const { data, error } = await sb.from(TB('convites')).insert({ email }).select().single(); if (error) throw error; return data; },
-  async delConvite(email) { const { error } = await sb.from(TB('convites')).delete().eq('email', email); if (error) throw error; }
+  async delConvite(email) { const { error } = await sb.from(TB('convites')).delete().eq('email', email); if (error) throw error; },
+  async uploadNota(blob, nome, tipo) {
+    const ext = tipo === 'application/pdf' ? 'pdf' : 'jpg'; const path = `${NEG}/${uid()}.${ext}`;
+    const { error } = await sb.storage.from('sc-notas').upload(path, blob, { contentType: tipo, upsert: false });
+    if (error) throw error; return { path, nome, tipo };
+  },
+  async removeNotas(list) { const paths = list.map(a => a.path).filter(Boolean); if (paths.length) await sb.storage.from('sc-notas').remove(paths); },
+  async urlsNotas(list) {
+    const paths = list.map(a => a.path); if (!paths.length) return [];
+    const { data, error } = await sb.storage.from('sc-notas').createSignedUrls(paths, 3600); if (error) throw error;
+    return data.map(d => d.signedUrl);
+  }
 };
 const TB = t => CONFIG.PREFIXO + t;
 const API = () => MODE === 'cloud' ? CloudAPI : LocalAPI;
@@ -502,7 +526,11 @@ function orderCard(p, opt = {}) {
       <div><span class="pill ${st}">${ST_ICO[p.status]} ${p.status}</span> <span class="tag">${p.tipo_entrega === 'Entrega' ? '🛵 Entrega' : '🛍️ Retirada'}</span></div>
       <div class="foot"><span class="tot">${brl(totalP(p))}</span>
         ${p.status === 'Cancelado' ? '' : r > 0 ? `<span class="pill ${PAG_CLS[p.status_pagamento]}">Falta ${brl(r)}</span>` : '<span class="pill p-pg">Pago ✓</span>'}</div>
+      ${actsHtml(`openPedidoForm('${p.id}')`, `delPedido('${p.id}')`)}
     </div></div>`;
+}
+function actsHtml(edit, del) {
+  return `<div class="acts"><button onclick="event.stopPropagation();${edit}" aria-label="Editar">${ic('edit')} Editar</button><button class="d" onclick="event.stopPropagation();${del}" aria-label="Excluir">${ic('trash')} Excluir</button></div>`;
 }
 
 /* ---------------- HOJE ---------------- */
@@ -732,6 +760,7 @@ function kanbanHtml(ps) {
         <div onclick="openPedido('${p.id}')"><div class="tiny" style="font-weight:800;color:var(--roxo-d)">${fmtDLong(p.data_entrega)} · ${fmtH(p.hora_entrega)}</div>
         <div style="font-weight:800">${esc(nomeCli(p))}</div><div class="small">${itensDe(p).slice(0, 2).map(i => esc(descItem(i))).join('<br>')}</div>
         ${atrasado(p) ? '<span class="tag bad">Atrasado</span>' : ''}${restP(p) > 0 && VENDA(p) ? `<span class="tag warn">Falta ${brl(restP(p))}</span>` : ''}</div>
+        ${actsHtml(`openPedidoForm('${p.id}')`, `delPedido('${p.id}')`)}
         <div class="mv">${k > 0 ? `<button onclick="setStatus('${p.id}','${STATUS[k - 1]}')">◀ ${STATUS[k - 1]}</button>` : ''}${k < 4 ? `<button onclick="setStatus('${p.id}','${STATUS[k + 1]}')">${STATUS[k + 1]} ▶</button>` : ''}</div></div>`; }).join('')}
     </div>`; }).join('')}</div>`;
 }
@@ -983,6 +1012,7 @@ function vClientes() {
       ${frequente(c) ? '<span class="tag ouro">⭐ Frequente</span>' : ''}${c.aniversario && diasAteAniv(c.aniversario) <= 10 ? '<span class="tag">🎂 aniversário</span>' : ''}
       <div class="row" style="margin-top:8px;justify-content:space-between"><span class="small"><b>${st.n}</b> pedido(s)</span><b>${brl0(st.total)}</b></div>
       ${c.observacoes ? `<div class="wish">💗 ${esc(c.observacoes.length > 110 ? c.observacoes.slice(0, 110) + '…' : c.observacoes)}</div>` : ''}
+      ${actsHtml(`openClienteForm('${c.id}')`, `delCliente('${c.id}')`)}
     </div>`).join('')}</div>` : emptyBox('👩', 'Nenhum cliente encontrado')}`;
 }
 function openCliente(id) {
@@ -1064,7 +1094,7 @@ function vFinanceiro() {
     <div class="h3">Despesas dos últimos meses</div>
     <div class="card">${barChart(fm.map(x => ({ label: MES3[+x.k.slice(5) - 1], values: [x.despT] })), ['linear-gradient(180deg,var(--rosa),#F9D3DF)'])}</div>
     <div class="h3">Lançamentos do mês</div>
-    <div class="card">${f.desp.length ? f.desp.sort((a, b) => b.data.localeCompare(a.data)).map(d => `<div class="li" onclick="openDespesa('${d.id}')" style="cursor:pointer"><div class="ico">${CAT_ICO[d.categoria] || '📦'}</div><div class="grow"><b>${esc(d.descricao || d.categoria)}</b><div class="tiny mut">${fmtD(d.data)} · ${d.categoria}</div></div><div class="v">${brl(d.valor)}</div></div>`).join('') : '<div class="mut">Toque em “Lançar despesa” para registrar ingredientes, embalagens, gás e outros gastos.</div>'}</div>
+    <div class="card">${f.desp.length ? f.desp.sort((a, b) => b.data.localeCompare(a.data)).map(d => `<div class="li" onclick="openDespesa('${d.id}')" style="cursor:pointer"><div class="ico">${CAT_ICO[d.categoria] || '📦'}</div><div class="grow"><b>${esc(d.descricao || d.categoria)}</b><div class="tiny mut">${fmtD(d.data)} · ${d.categoria}${(d.anexos || []).length ? ` · 📎 ${d.anexos.length}` : ''}</div>${d.observacoes ? `<div class="tiny" style="color:var(--mut);font-style:italic">${esc(d.observacoes)}</div>` : ''}</div><div class="v">${brl(d.valor)}</div></div>`).join('') : '<div class="mut">Toque em “Lançar despesa” para registrar ingredientes, embalagens, gás e outros gastos.</div>'}</div>
     <div class="h3">Custo e margem por produto <span class="sp"></span><button class="btn sm ghost" onclick="go('config')">Editar</button></div>
     <div class="card">${margemHtml()}<p class="tiny mut">Preço e custo por unidade vêm de Configurações › Tipos de doce. Verde: margem acima de 50%; amarelo: 30 a 50%; vermelho: abaixo de 30%.</p></div>`;
   }
@@ -1096,22 +1126,67 @@ function margemHtml() {
 }
 function finNav(k) { const [y, m] = UI.finMonth.split('-').map(Number); UI.finMonth = iso(new Date(y, m - 1 + k, 1)).slice(0, 7); render(); }
 function openDespesa(id) {
-  const d = id ? S.despesas.find(x => x.id === id) : { data: today(), categoria: 'Ingredientes', descricao: '', valor: '' };
-  window._De = { ...d };
+  const d = id ? S.despesas.find(x => x.id === id) : { data: today(), categoria: 'Ingredientes', descricao: '', valor: '', observacoes: '', anexos: [] };
+  window._De = { ...d, anexos: [...(d.anexos || [])], _novos: [], _remover: [] };
   openSheet(id ? 'Editar despesa' : 'Nova despesa', `
     <div class="f"><label>Categoria</label><div class="opts">${CAT_DESP.map(c => `<button class="${d.categoria === c ? 'on' : ''}" onclick="_De.categoria='${c}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${CAT_ICO[c]} ${c}</button>`).join('')}</div></div>
     <div class="g2"><div class="f"><label>Valor (R$)</label><input class="in" inputmode="decimal" value="${d.valor ? num(d.valor).toFixed(2).replace('.', ',') : ''}" oninput="_De.valor=num(this.value)"></div>
       <div class="f"><label>Data</label><input type="date" class="in" value="${d.data}" onchange="_De.data=this.value"></div></div>
     <div class="f"><label>Descrição</label><input class="in" placeholder="Ex.: 6 latas de leite Ninho" value="${esc(d.descricao || '')}" oninput="_De.descricao=this.value"></div>
-    <button class="btn pri full" style="min-height:54px" onclick="salvarDespesa()">${ic('check')} Salvar</button>
+    <div class="f"><label>Observações</label><textarea class="in" placeholder="Ex.: comprado no atacado, dividido em 2x no cartão…" oninput="_De.observacoes=this.value">${esc(d.observacoes || '')}</textarea></div>
+    <div class="f"><label>📎 Fotos das notas fiscais</label>
+      <label class="upbtn">${ic('plus')} Tirar foto ou escolher arquivo<input type="file" accept="image/*,application/pdf" multiple hidden onchange="addNotas(this.files);this.value=''"></label>
+      <div class="thumbs" id="deThumbs"></div></div>
+    <button class="btn pri full" style="min-height:54px" id="deSalvar" onclick="salvarDespesa()">${ic('check')} Salvar</button>
     ${id ? `<button class="btn del full" style="margin-top:10px" onclick="delDespesa('${id}')">${ic('trash')} Excluir</button>` : ''}`);
+  renderThumbs();
+}
+async function renderThumbs() {
+  const el = $('#deThumbs'); if (!el) return; const d = window._De;
+  let urls = []; try { urls = await API().urlsNotas(d.anexos); } catch (e) { console.error(e); }
+  const isPdf = a => a.tipo === 'application/pdf';
+  el.innerHTML = d.anexos.map((a, k) => `<div class="thumb" onclick="abrirNota('${esc(urls[k] || '')}')">${isPdf(a) || !urls[k] ? '📄' : `<img src="${esc(urls[k])}" alt="nota">`}<button class="x" onclick="event.stopPropagation();remNota(${k})" aria-label="Remover">✕</button></div>`).join('')
+    + d._novos.map((n, k) => `<div class="thumb">${n.tipo === 'application/pdf' ? '📄' : `<img src="${n.preview}" alt="nova nota">`}<button class="x" onclick="event.stopPropagation();_De._novos.splice(${k},1);renderThumbs()" aria-label="Remover">✕</button></div>`).join('');
+}
+function abrirNota(u) { if (!u) return; const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function remNota(k) { const d = window._De; d._remover.push(d.anexos[k]); d.anexos.splice(k, 1); renderThumbs(); }
+async function comprimirImagem(file) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  const max = 1600; const sc = Math.min(1, max / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src);
+  return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.78));
+}
+async function addNotas(files) {
+  for (const f of files) {
+    try {
+      if (f.type === 'application/pdf') { if (f.size > 5e6) { toast('PDF maior que 5 MB'); continue; } window._De._novos.push({ blob: f, tipo: f.type, nome: f.name, preview: '' }); }
+      else if (f.type.startsWith('image/')) { const b = await comprimirImagem(f); window._De._novos.push({ blob: b, tipo: 'image/jpeg', nome: f.name, preview: URL.createObjectURL(b) }); }
+      else toast('Envie foto ou PDF');
+    } catch (e) { console.error(e); toast('Não consegui ler essa imagem'); }
+  }
+  renderThumbs();
 }
 async function salvarDespesa() {
   const d = window._De; if (!num(d.valor)) return toast('Informe o valor');
-  const row = { data: d.data || today(), categoria: d.categoria, descricao: d.descricao || null, valor: num(d.valor) };
-  await guard(() => d.id ? DB.update('despesas', d.id, row) : DB.insert('despesas', row), 'Despesa salva'); closeSheet(); render();
+  const btn = $('#deSalvar'); if (btn) { btn.disabled = true; btn.textContent = d._novos.length ? 'Enviando fotos…' : 'Salvando…'; }
+  try {
+    await guard(async () => {
+      const novos = [];
+      for (const n of d._novos) novos.push(await API().uploadNota(n.blob, n.nome, n.tipo));
+      const row = { data: d.data || today(), categoria: d.categoria, descricao: d.descricao || null, valor: num(d.valor), observacoes: d.observacoes || null, anexos: [...d.anexos, ...novos] };
+      if (d.id) await DB.update('despesas', d.id, row); else await DB.insert('despesas', row);
+      if (d._remover.length) try { await API().removeNotas(d._remover); } catch (e) { console.error(e); }
+    }, 'Despesa salva');
+    closeSheet(); render();
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Salvar'; } }
 }
-async function delDespesa(id) { if (!await confirmBox('Excluir esta despesa?', 'Excluir')) return; await guard(() => DB.remove('despesas', [id]), 'Despesa excluída'); closeSheet(true); render(); }
+async function delDespesa(id) {
+  if (!await confirmBox('Excluir esta despesa e as fotos das notas?', 'Excluir')) return;
+  const d = S.despesas.find(x => x.id === id);
+  await guard(async () => { await DB.remove('despesas', [id]); try { await API().removeNotas((d && d.anexos) || []); } catch (e) { console.error(e); } }, 'Despesa excluída');
+  closeSheet(true); render();
+}
 </script>
 <script>
 /* ---------------- RELATÓRIOS / INTELIGÊNCIA ---------------- */
@@ -1268,7 +1343,7 @@ function exportCSV(kind) {
   if (kind === 'pedidos') { head = ['id', 'data_entrega', 'hora', 'cliente', 'telefone', 'origem', 'status', 'tipo_entrega', 'endereco', 'itens', 'tema', 'decoracao', 'texto_bolo', 'observacoes', 'subtotal', 'desconto', 'taxa_entrega', 'total', 'pago', 'restante', 'forma_pagamento', 'status_pagamento', 'criado_em']; rows = [...S.pedidos].sort(byDateAsc).map(p => { const c = cliDe(p) || {}; return [p.id, fmtD(p.data_entrega), fmtH(p.hora_entrega), c.nome, c.telefone, c.origem, p.status, p.tipo_entrega, p.endereco_entrega, itensDe(p).map(descItem).join(' | '), p.tema, p.decoracao, p.texto_bolo, p.observacoes, subtotal(p), num(p.desconto), num(p.taxa_entrega), totalP(p), pagoP(p), restP(p), p.forma_pagamento, p.status_pagamento, p.criado_em]; }); }
   if (kind === 'itens') { head = ['pedido_id', 'data_entrega', 'cliente', 'tipo_doce', 'sabor', 'recheio', 'tamanho', 'quantidade', 'valor_unit', 'total', 'custo_unit', 'produzido']; rows = S.itens_pedido.map(i => { const p = S.pedidos.find(x => x.id === i.pedido_id) || {}; return [i.pedido_id, fmtD(p.data_entrega), p.id ? nomeCli(p) : '', i.tipo_doce, i.sabor, i.recheio, i.tamanho, num(i.quantidade), num(i.valor_unit), num(i.quantidade) * num(i.valor_unit), num(i.custo_unit), i.produzido ? 'sim' : 'não']; }); }
   if (kind === 'clientes') { head = ['id', 'nome', 'telefone', 'origem', 'endereco', 'aniversario', 'observacoes', 'pedidos', 'total_gasto', 'frequente']; rows = S.clientes.map(c => { const s = cliStats(c); return [c.id, c.nome, c.telefone, c.origem, c.endereco, fmtD(c.aniversario), c.observacoes, s.n, s.total, frequente(c) ? 'sim' : 'não']; }); }
-  if (kind === 'despesas') { head = ['id', 'data', 'categoria', 'descricao', 'valor']; rows = [...S.despesas].sort((a, b) => a.data.localeCompare(b.data)).map(d => [d.id, fmtD(d.data), d.categoria, d.descricao, num(d.valor)]); }
+  if (kind === 'despesas') { head = ['id', 'data', 'categoria', 'descricao', 'valor', 'observacoes', 'notas_anexadas']; rows = [...S.despesas].sort((a, b) => a.data.localeCompare(b.data)).map(d => [d.id, fmtD(d.data), d.categoria, d.descricao, num(d.valor), d.observacoes, (d.anexos || []).length]); }
   const csv = '﻿' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `senhorita-${kind}-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();

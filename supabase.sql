@@ -261,3 +261,22 @@ grant execute on function public.sc_meu_negocio() to authenticated;
 --   delete from public.sc_pedidos  where exemplo; delete from public.sc_clientes where exemplo;
 --   delete from public.sc_despesas where exemplo;
 
+
+-- ---------- v1.2: observações e fotos das notas fiscais nas despesas ----------
+alter table public.sc_despesas add column if not exists observacoes text;
+alter table public.sc_despesas add column if not exists anexos jsonb not null default '[]'::jsonb;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('sc-notas', 'sc-notas', false, 5242880, array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict (id) do nothing;
+
+-- cada confeitaria só vê/envia/apaga arquivos na pasta com o id dela
+drop policy if exists "sc_notas_ver" on storage.objects;
+create policy "sc_notas_ver" on storage.objects for select to authenticated
+  using (bucket_id = 'sc-notas' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
+drop policy if exists "sc_notas_enviar" on storage.objects;
+create policy "sc_notas_enviar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'sc-notas' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
+drop policy if exists "sc_notas_apagar" on storage.objects;
+create policy "sc_notas_apagar" on storage.objects for delete to authenticated
+  using (bucket_id = 'sc-notas' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
