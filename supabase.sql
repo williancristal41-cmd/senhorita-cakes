@@ -303,3 +303,19 @@ create policy "negocio_rw" on public.sc_datas for all to authenticated
   using (negocio_id = (select public.sc_meu_negocio()))
   with check (negocio_id = (select public.sc_meu_negocio()));
 grant select, insert, update, delete on public.sc_datas to authenticated;
+
+-- ---------- v1.4: cadastro de produtos com fotos ----------
+alter table public.sc_tipos_doce add column if not exists categoria text;
+alter table public.sc_tipos_doce add column if not exists tamanho text;
+alter table public.sc_tipos_doce add column if not exists fotos jsonb not null default '[]'::jsonb;
+
+-- fotos dos produtos ficam públicas (para o cardápio futuro); só a confeitaria envia/apaga
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('sc-produtos', 'sc-produtos', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "sc_produtos_enviar" on storage.objects;
+create policy "sc_produtos_enviar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'sc-produtos' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
+drop policy if exists "sc_produtos_apagar" on storage.objects;
+create policy "sc_produtos_apagar" on storage.objects for delete to authenticated
+  using (bucket_id = 'sc-produtos' and (storage.foldername(name))[1] = (select public.sc_meu_negocio())::text);
